@@ -1,0 +1,412 @@
+<!-- FEATURED BMW FLAGSHIP SPOTLIGHT -->
+<section class="spotlight-hero">
+  <div class="container">
+    <div class="sp-topbar">
+      <div>
+        <span class="sp-eyebrow">&#10022; LATEST 2026 BMW NEW ARRIVALS</span>
+        <h1 class="sp-heading">Featured BMW Flagship Spotlight</h1>
+      </div>
+
+      <div class="sp-pills" role="tablist" aria-label="Flagship models">
+        @for (slot of spotlightSlots; track slot.label; let idx = $index) {
+          <button
+            type="button"
+            class="sp-pill"
+            [class.active]="activeSpotlightIndex() === idx"
+            (click)="selectSpotlight(idx)"
+          >
+            {{ slot.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (activeSpotlightCar(); as car) {
+      <div class="sp-grid">
+        <div class="sp-left">
+          <div class="sp-badges">
+            <span class="sp-tag-release">2026 LATEST FLAGSHIP RELEASE</span>
+            <span class="sp-tag-series">{{ car.series }}</span>
+            @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+              <span class="stock-out-badge">Out of Stock</span>
+            } @else if (car.stock === 1) {
+              <span class="stock-low-pulse">Only 1 Left</span>
+            }
+          </div>
+
+          <h2 class="sp-title">{{ car.modelName }}</h2>
+          <p class="sp-desc">{{ activeSpotlightSlot().tagline }}</p>
+
+          <div class="sp-price-box">
+            <div>
+              <span class="sp-price-lbl">Ex-Showroom Price</span>
+              <strong class="sp-price-val tabular">{{ formatINR(car.price) }}</strong>
+            </div>
+            <div class="sp-token-col">
+              <span class="sp-price-lbl">Booking Token</span>
+              <strong class="sp-token-val tabular">{{ formatINR(car.tokenAmount ?? 100000) }}</strong>
+            </div>
+          </div>
+
+          <div class="sp-specs-grid">
+            <div class="sp-spec">
+              <span>0-100 km/h</span>
+              <strong class="tabular">{{ shortAccel(car.acceleration) }}</strong>
+            </div>
+            <div class="sp-spec">
+              <span>Power</span>
+              <strong class="tabular">{{ car.power || '—' }}</strong>
+            </div>
+            <div class="sp-spec">
+              <span>Top Speed</span>
+              <strong class="tabular">{{ car.topSpeed || '—' }}</strong>
+            </div>
+            <div class="sp-spec">
+              <span>Fuel/Energy</span>
+              <strong>{{ car.fuelType }}</strong>
+            </div>
+          </div>
+
+          <div class="sp-actions">
+            @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+              <button type="button" class="btn btn-lg btn-paused" disabled>Out of Stock</button>
+            } @else if (!settings.enableOnlineBookings()) {
+              <button type="button" class="btn btn-lg btn-paused" disabled>
+                Reserve / Buy Online <span class="paused-tag">Paused</span>
+              </button>
+            } @else {
+              <a routerLink="/pre-order" [queryParams]="{ carId: car._id }" class="btn btn-primary btn-lg">
+                Reserve / Buy Online
+              </a>
+            }
+            @if (settings.enableTestDriveBookings()) {
+              <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-amber btn-lg">
+                VIP Test Drive
+              </a>
+            } @else {
+              <button type="button" class="btn btn-lg btn-paused" disabled>
+                VIP Test Drive <span class="paused-tag">Paused</span>
+              </button>
+            }
+            <button type="button" class="btn btn-outline-light" (click)="compareSpotlight(car)">
+              Compare
+            </button>
+            <a [routerLink]="['/cars', car._id]" class="btn btn-outline-light">
+              Specs &amp; Pricing
+            </a>
+          </div>
+        </div>
+
+        <div class="sp-right">
+          <div class="sp-media-card">
+            <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" class="sp-img" (error)="onCarImgError($event)" />
+            <button type="button" class="sp-arrow sp-prev" (click)="prevSpotlight()" aria-label="Previous flagship">
+              &#8249;
+            </button>
+            <button type="button" class="sp-arrow sp-next" (click)="nextSpotlight()" aria-label="Next flagship">
+              &#8250;
+            </button>
+            <div class="sp-engine-bar">
+              <span>Engine:</span>
+              <strong>{{ car.engine || activeSpotlightSlot().fallbackEngine }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading live 2026 BMW flagship arrivals…</p>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Quick Category Cards -->
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow eyebrow-dark">Browse by Lineup</span>
+        <h2 class="section-title">Choose Your BMW Architecture</h2>
+        <p class="section-subtitle">
+          From executive sedans to heritage M icons, all-electric SUVs, and the flagship XM Hybrid.
+        </p>
+      </div>
+      <a routerLink="/fleet" class="btn btn-outline">View All Models ({{ totalModels() || 14 }}) &rarr;</a>
+    </div>
+
+    <div class="cat-grid">
+      @for (cat of categories; track cat.value) {
+        <a routerLink="/fleet" [queryParams]="{ category: cat.value }" class="cat-card">
+          <img [src]="cat.image" [alt]="cat.title" />
+          <div class="cat-shade"></div>
+          <div class="cat-info">
+            <span class="cat-tag">{{ cat.countLabel }}</span>
+            <h3>{{ cat.title }}</h3>
+            <p>{{ cat.subtitle }}</p>
+            <span class="cat-link">Explore Series &rarr;</span>
+          </div>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Featured Models -->
+<section class="section featured-bg">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="eyebrow eyebrow-dark">Live Showroom Highlights</span>
+        <h2 class="section-title">Featured BMW Models</h2>
+        <p class="section-subtitle">Loaded directly from the live MongoDB fleet on port 5000.</p>
+      </div>
+      <div class="header-actions">
+        <a routerLink="/compare" class="btn btn-outline">Compare Models</a>
+        <a routerLink="/emi" class="btn btn-dark">EMI Calculator</a>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading live showroom lineup…</p>
+      </div>
+    } @else {
+      <div class="car-grid">
+        @for (car of featuredCars(); track car._id) {
+          <article class="car-card">
+            <div class="car-card-media">
+              <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+              <div class="media-badges">
+                <span class="badge" [class]="getCategoryBadgeClass(car.category)">
+                  {{ getCategoryDisplay(car.category) }}
+                </span>
+                @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                  <span class="stock-out-badge">Out of Stock</span>
+                } @else if (car.stock === 1) {
+                  <span class="stock-low-pulse">Only 1 Left</span>
+                } @else {
+                  <span class="badge badge-dark">{{ car.stock }} in stock</span>
+                }
+              </div>
+            </div>
+            <div class="car-card-body">
+              <div class="car-card-meta">
+                <span class="text-muted text-sm fw-600">{{ car.series }}</span>
+                <span class="badge badge-blue">{{ car.power || '—' }}</span>
+              </div>
+              <h3 class="car-card-title">
+                <a [routerLink]="['/cars', car._id]">{{ car.modelName }}</a>
+              </h3>
+              <div class="car-card-price">
+                <span>Ex-Showroom Price</span>
+                {{ formatINR(car.price) }}
+              </div>
+              <div class="car-specs-row">
+                <div class="spec-mini">
+                  <span class="spec-mini-label">Fuel</span>
+                  <span class="spec-mini-val">{{ car.fuelType }}</span>
+                </div>
+                <div class="spec-mini">
+                  <span class="spec-mini-label">Torque</span>
+                  <span class="spec-mini-val">{{ car.torque || '—' }}</span>
+                </div>
+                <div class="spec-mini">
+                  <span class="spec-mini-label">Top Speed</span>
+                  <span class="spec-mini-val">{{ car.topSpeed || '—' }}</span>
+                </div>
+              </div>
+              <div class="car-card-actions">
+                @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                  <button type="button" class="btn btn-sm btn-paused" disabled>Out of Stock</button>
+                } @else if (!settings.enableOnlineBookings()) {
+                  <button type="button" class="btn btn-sm btn-paused" disabled>
+                    Pre-Order <span class="paused-tag">Paused</span>
+                  </button>
+                } @else {
+                  <a routerLink="/pre-order" [queryParams]="{ carId: car._id }" class="btn btn-primary btn-sm">
+                    Pre-Order
+                  </a>
+                }
+                @if (settings.enableTestDriveBookings()) {
+                  <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-outline btn-sm">
+                    Test Drive
+                  </a>
+                } @else {
+                  <button type="button" class="btn btn-sm btn-paused" disabled>
+                    Test Drive <span class="paused-tag">Paused</span>
+                  </button>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- AI Lifestyle Matchmaker ("Find My BMW") -->
+<section class="section">
+  <div class="container">
+    @defer (on viewport) {
+      <app-lifestyle-matchmaker [cars]="allCars()" />
+    } @placeholder {
+      <div class="card card-padded" style="text-align:center;color:#64748b">
+        Loading AI Lifestyle Matchmaker…
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Connected Ownership Banner -->
+<section class="section" style="padding-top: 0">
+  <div class="container">
+    <div class="tools-banner">
+      <div class="tools-copy">
+        <span class="eyebrow">Connected Ownership Suite</span>
+        <h2>Plan, Reserve, Service, and Track Everything</h2>
+        <p>
+          Configure accurate monthly EMIs, compare up to three BMW models side by side, book
+          certified workshop care, and monitor your pre-order live.
+        </p>
+        <div class="hero-cta">
+          <a routerLink="/emi" class="btn btn-primary">Launch EMI Calculator</a>
+          <a routerLink="/services" class="btn btn-outline-light">Book Workshop Care</a>
+        </div>
+      </div>
+      <div class="tools-cards">
+        <a routerLink="/compare" class="tool-mini">
+          <strong>01 &middot; Side-by-Side Compare</strong>
+          <span>Contrast pricing, power, torque, engine &amp; series across 3 models.</span>
+        </a>
+        <a routerLink="/emi" class="tool-mini">
+          <strong>02 &middot; Live Finance Planner</strong>
+          <span>Interactive sliders with principal vs interest breakdown.</span>
+        </a>
+        <a routerLink="/reviews" class="tool-mini">
+          <strong>03 &middot; Verified Owner Reviews</strong>
+          <span>Read live owner ratings and share your driving impressions.</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Showroom Enquiry -->
+<section class="section featured-bg" id="contact">
+  <div class="container contact-grid">
+    <div>
+      <span class="eyebrow eyebrow-dark">Concierge Desk</span>
+      <h2 class="section-title">Speak with a BMW Specialist</h2>
+      <p class="section-subtitle">
+        Every enquiry saves directly to the shared MongoDB Enquiries collection visible across both
+        React and Angular portals.
+      </p>
+      <div class="contact-points">
+        <div>
+          <strong>Flagship Experience Hubs</strong>
+          <span>Mumbai &middot; Delhi NCR &middot; Bengaluru &middot; Hyderabad &middot; Pune &middot; Ahmedabad &middot; Surat</span>
+        </div>
+        <div>
+          <strong>Hours</strong>
+          <span>Monday – Sunday, 10:00 AM to 8:00 PM IST</span>
+        </div>
+      </div>
+    </div>
+
+    <form class="card card-padded" (ngSubmit)="submitInquiry()">
+      <h3 style="margin-bottom: 16px">Send an Enquiry</h3>
+
+      @if (contactFeedback(); as fb) {
+        <div class="alert" [class]="fb.type === 'success' ? 'alert-success' : 'alert-error'" style="margin-bottom: 16px">
+          {{ fb.text }}
+        </div>
+      }
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="c-name">Full Name *</label>
+          <input id="c-name" name="contactName" type="text" class="form-control" [(ngModel)]="contactName" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="c-email">Email Address *</label>
+          <input id="c-email" name="contactEmail" type="email" class="form-control" [(ngModel)]="contactEmail" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="c-phone">Phone Number</label>
+          <input id="c-phone" name="contactPhone" type="tel" class="form-control" [(ngModel)]="contactPhone" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="c-type">Enquiry Type</label>
+          <select id="c-type" name="inquiryType" class="form-control" [(ngModel)]="inquiryType">
+            @for (t of inquiryTypes; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="c-msg">Message *</label>
+          <textarea id="c-msg" name="contactMessage" class="form-control" [(ngModel)]="contactMessage" required></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top: 18px" [disabled]="contactSubmitting()">
+        {{ contactSubmitting() ? 'Submitting Enquiry…' : 'Submit Enquiry' }}
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- Quick Specs Modal -->
+@if (specsModalCar(); as car) {
+  <div class="modal-backdrop" (click)="specsModalCar.set(null)">
+    <div class="modal-panel" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow eyebrow-dark" style="margin: 0">{{ car.series }} &middot; {{ car.category }}</span>
+          <h3>{{ car.modelName }}</h3>
+        </div>
+        <button type="button" class="modal-x" (click)="specsModalCar.set(null)">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" class="modal-car-img" (error)="onCarImgError($event)" />
+        <div class="modal-specs-grid">
+          <div><span>Ex-Showroom Price</span><strong class="tabular">{{ formatINR(car.price) }}</strong></div>
+          <div><span>Engine / Drive</span><strong>{{ car.engine || '—' }}</strong></div>
+          <div><span>Power</span><strong>{{ car.power || '—' }}</strong></div>
+          <div><span>Torque</span><strong>{{ car.torque || '—' }}</strong></div>
+          <div><span>0-100 km/h</span><strong>{{ car.acceleration || '—' }}</strong></div>
+          <div><span>Top Speed</span><strong>{{ car.topSpeed || '—' }}</strong></div>
+          <div><span>Transmission</span><strong>{{ car.transmission }}</strong></div>
+          <div><span>Seats / Warranty</span><strong>{{ car.seats || 5 }} seats &middot; {{ car.warranty || '3 Years' }}</strong></div>
+        </div>
+        @if (car.features?.length) {
+          <div style="margin-top: 16px">
+            <span class="form-label">Highlights</span>
+            <div class="feat-pills">
+              @for (f of car.features; track f) {
+                <span class="badge badge-blue">{{ f }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="specsModalCar.set(null)">Close</button>
+        @if (settings.enableTestDriveBookings()) {
+          <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-dark" (click)="specsModalCar.set(null)">Book Test Drive</a>
+        } @else {
+          <button type="button" class="btn btn-paused" disabled>Test Drive <span class="paused-tag">Paused</span></button>
+        }
+        @if (settings.enableOnlineBookings()) {
+          <a routerLink="/pre-order" [queryParams]="{ carId: car._id }" class="btn btn-primary" (click)="specsModalCar.set(null)">Reserve Online</a>
+        } @else {
+          <button type="button" class="btn btn-paused" disabled>Reserve <span class="paused-tag">Paused</span></button>
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,138 @@
+<section class="orc-card card">
+  <div class="orc-m-top"></div>
+
+  <div class="orc-inner">
+    <div class="orc-head">
+      <div>
+        <span class="eyebrow" style="margin-bottom: 4px">State Tax &amp; RTO Estimator</span>
+        <h3>City-Wise On-Road Price Calculator</h3>
+      </div>
+      <span class="badge badge-blue">Fuel Detected: {{ breakdown().fuelKey }}</span>
+    </div>
+
+    <div class="orc-controls">
+      <div class="form-group" style="flex: 1; min-width: 220px">
+        <label class="form-label" for="orc-city">Registration City / State</label>
+        <select
+          id="orc-city"
+          class="form-control"
+          [ngModel]="selectedCityId()"
+          (ngModelChange)="selectCity($event)"
+        >
+          @for (c of cities; track c.id) {
+            <option [value]="c.id">{{ c.city }} ({{ c.state }})</option>
+          }
+        </select>
+      </div>
+
+      <label class="orc-toggle" [class.active]="zeroDep()">
+        <input type="checkbox" [ngModel]="zeroDep()" (ngModelChange)="zeroDep.set($event)" />
+        <span>Zero Depreciation Add-on <strong>(+0.5%)</strong></span>
+      </label>
+    </div>
+
+    <!-- Quick City Comparison Pills -->
+    <div class="orc-pills" role="group" aria-label="Quick city comparison">
+      @for (item of cityComparisons(); track item.cfg.id) {
+        <button
+          type="button"
+          class="orc-pill"
+          [class.active]="selectedCityId() === item.cfg.id"
+          [class.best]="item.cfg.id === lowestCityId()"
+          (click)="selectCity(item.cfg.id)"
+        >
+          <span>{{ item.cfg.city.split(' / ')[0] }}</span>
+          <strong class="tabular">{{ formatCompactINR(item.total) }}</strong>
+        </button>
+      }
+    </div>
+
+    <!-- Line-by-line INR Breakdown -->
+    <div class="orc-rows">
+      <div>
+        <span>Ex-Showroom Price</span>
+        <strong class="tabular">{{ formatINR(breakdown().exShowroom) }}</strong>
+      </div>
+      <div>
+        <span>RTO Road Tax ({{ activeCity().state }} &middot; {{ breakdown().rtoPct }}% {{ breakdown().fuelKey }})</span>
+        <strong class="tabular">{{ formatINR(breakdown().rtoAmount) }}</strong>
+      </div>
+      <div>
+        <span>Registration / RC / HSRP / FASTag</span>
+        <strong class="tabular">{{ formatINR(breakdown().fixedCharges) }}</strong>
+      </div>
+      @if (breakdown().mcdParking > 0) {
+        <div>
+          <span>MCD Parking Fee (Delhi)</span>
+          <strong class="tabular">{{ formatINR(breakdown().mcdParking) }}</strong>
+        </div>
+      }
+      <div>
+        <span>
+          Comprehensive Insurance ({{ breakdown().insurancePct }}%{{ zeroDep() ? ' incl. Zero Dep' : '' }})
+        </span>
+        <strong class="tabular">{{ formatINR(breakdown().insuranceAmount) }}</strong>
+      </div>
+      <div>
+        <span class="orc-tcs-lbl">
+          TCS (1% above ₹10,00,000)
+          <span
+            class="orc-tip"
+            title="Adjustable against Income Tax when filing ITR"
+            aria-label="Adjustable against Income Tax when filing ITR"
+          >?</span>
+        </span>
+        <strong class="tabular">{{ formatINR(breakdown().tcsAmount) }}</strong>
+      </div>
+    </div>
+
+    <!-- Total On-Road Banner -->
+    <div class="orc-total-box">
+      <div>
+        <span class="orc-total-lbl">Estimated On-Road Price</span>
+        <span class="orc-total-city">{{ activeCity().city }}, {{ activeCity().state }}</span>
+      </div>
+      <strong class="orc-total-val tabular">{{ formatINR(breakdown().totalOnRoad) }}</strong>
+    </div>
+
+    <!-- Visual Stacked Cost Bar -->
+    <div class="orc-bar-wrap">
+      <div class="orc-bar">
+        <div class="seg-ex" [style.width.%]="breakdown().exPct" [title]="'Ex-Showroom: ' + breakdown().exPct + '%'"></div>
+        <div class="seg-rto" [style.width.%]="breakdown().rtoSharePct" [title]="'RTO & Reg: ' + breakdown().rtoSharePct + '%'"></div>
+        <div class="seg-ins" [style.width.%]="breakdown().insSharePct" [title]="'Insurance: ' + breakdown().insSharePct + '%'"></div>
+        <div class="seg-tcs" [style.width.%]="breakdown().tcsSharePct" [title]="'TCS: ' + breakdown().tcsSharePct + '%'"></div>
+      </div>
+      <div class="orc-legend tabular">
+        <span><i class="lg-ex"></i>Ex-Showroom {{ breakdown().exPct }}%</span>
+        <span><i class="lg-rto"></i>RTO &amp; Reg {{ breakdown().rtoSharePct }}%</span>
+        <span><i class="lg-ins"></i>Insurance {{ breakdown().insSharePct }}%</span>
+        <span><i class="lg-tcs"></i>TCS {{ breakdown().tcsSharePct }}%</span>
+      </div>
+    </div>
+
+    <div class="orc-actions">
+      @if (showEmiLink()) {
+        <a
+          routerLink="/emi-calculator"
+          [queryParams]="{
+            carId: carId() || null,
+            price: breakdown().totalOnRoad,
+            city: activeCity().city
+          }"
+          class="btn btn-primary btn-block"
+        >
+          Calculate EMI for On-Road Price ({{ formatINR(breakdown().totalOnRoad) }})
+        </a>
+      }
+      @if (showApplyButton()) {
+        <button type="button" class="btn btn-outline btn-block" (click)="emitApply()">
+          Apply On-Road Price to EMI Slider ({{ formatINR(breakdown().totalOnRoad) }})
+        </button>
+      }
+    </div>
+    <p class="orc-note">
+      * Indicative approximate state/city rates. TCS (1%) is adjustable against Income Tax when filing ITR.
+    </p>
+  </div>
+</section>

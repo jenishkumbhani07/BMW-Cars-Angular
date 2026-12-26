@@ -1,0 +1,1213 @@
+<div class="adm-shell">
+  <!-- Fixed Dark Left Sidebar -->
+  <aside class="adm-sidebar" [class.open]="sidebarOpen()">
+    <div class="adm-brand">
+      <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#060b14" stroke="#e2e8f0" stroke-width="2.5" />
+        <circle cx="32" cy="32" r="20" fill="#fff" />
+        <path d="M32 12 A20 20 0 0 0 12 32 L32 32 Z" fill="#1c69d4" />
+        <path d="M52 32 A20 20 0 0 1 32 52 L32 32 Z" fill="#1c69d4" />
+      </svg>
+      <div>
+        <strong>BMW Motors</strong>
+        <span>ADMIN PORTAL</span>
+      </div>
+    </div>
+    <div class="m-stripe"></div>
+
+    <nav class="adm-nav" aria-label="Admin sidebar navigation">
+      @for (item of navItems; track item.section) {
+        <a
+          [routerLink]="item.route"
+          class="adm-nav-link"
+          [class.active]="section() === item.section"
+        >
+          <span class="nav-ico">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="adm-sidebar-foot">
+      <a routerLink="/" class="adm-site-link">&larr; Back to Showroom</a>
+      <button type="button" class="adm-logout-btn" (click)="logout()">Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main Dark Navy Content Area -->
+  <div class="adm-main">
+    <!-- Top Header Bar -->
+    <header class="adm-topbar">
+      <div class="topbar-left">
+        <button type="button" class="adm-burger" (click)="sidebarOpen.set(!sidebarOpen())" aria-label="Toggle sidebar">
+          &#9776;
+        </button>
+        <div>
+          <span class="adm-eyebrow">EXECUTIVE DEALERSHIP PORTAL</span>
+          <h1>Showroom Operations &amp; Control</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="adm-btn-ghost" (click)="loadAll()">Refresh</button>
+        <a routerLink="/admin/services" class="adm-btn-ghost">Workshop Services</a>
+        <button type="button" class="adm-btn-primary" (click)="openAddCar()">+ Add New Car</button>
+      </div>
+    </header>
+
+    <div class="adm-content">
+      @if (feedback(); as fb) {
+        <div class="adm-toast" [class.ok]="fb.type === 'success'" [class.err]="fb.type === 'error'">
+          <span>{{ fb.text }}</span>
+          <button type="button" (click)="feedback.set(null)">&times;</button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div class="adm-panel" style="text-align: center; padding: 64px">
+          <div class="spinner"></div>
+          <p class="adm-muted">Syncing live showroom data from port 5000…</p>
+        </div>
+      } @else {
+        <!-- ============ DASHBOARD OVERVIEW ============ -->
+        @if (section() === 'dashboard') {
+          <!-- 9 Live KPI Stat Cards (incl. Total Units in Stock) -->
+          <div class="adm-kpi-grid">
+            @for (kpi of kpiCards(); track kpi.label) {
+              <a
+                [routerLink]="kpi.section === 'test-drives' ? '/admin/test-drives' : '/admin/' + kpi.section"
+                class="adm-kpi"
+                [attr.data-accent]="kpi.accent"
+              >
+                <span class="adm-kpi-lbl">{{ kpi.label }}</span>
+                <strong class="adm-kpi-val tabular">{{ kpi.value }}</strong>
+                @if (kpi.sub) {
+                  <span class="adm-muted" style="font-size: 11.5px; font-weight: 500">{{ kpi.sub }}</span>
+                }
+              </a>
+            }
+          </div>
+
+          <!-- Low Stock / Out-of-Stock Inventory Alert Strip -->
+          @if (lowStockCars().length > 0 || outOfStockCars().length > 0) {
+            <div class="adm-stock-alert">
+              <div class="adm-stock-alert-items">
+                @if (lowStockCars().length > 0) {
+                  <span class="stock-low-pulse">Low Stock (1 Left): {{ lowStockCars().length }} model(s)</span>
+                }
+                @if (outOfStockCars().length > 0) {
+                  <span class="stock-out-badge">Out of Stock: {{ outOfStockCars().length }} model(s)</span>
+                }
+              </div>
+              <a routerLink="/admin/cars" class="adm-link">Review Inventory &rarr;</a>
+            </div>
+          }
+
+          <!-- AI Demand & Restock Predictor -->
+          <app-admin-demand-predictor
+            [cars]="cars()"
+            [bookings]="bookings()"
+            [testDrives]="testDrives()"
+            [busyCarId]="stockBusyId()"
+            (restock)="adjustCarStock($event.car, $event.delta)"
+          />
+
+          <!-- Interactive Chart.js Analytics Overview -->
+          <app-admin-analytics [cars]="cars()" [bookings]="bookings()" [testDrives]="testDrives()" />
+
+          <!-- Row 1: Recently Added Vehicles + Operations Shortcuts -->
+          <div class="adm-two-col">
+            <section class="adm-panel">
+              <div class="adm-panel-head">
+                <h2>Recently Added Vehicles</h2>
+                <a routerLink="/admin/cars" class="adm-link">View all cars &rarr;</a>
+              </div>
+              <div class="adm-list">
+                @for (car of recentCars(); track car._id) {
+                  <div class="adm-veh-row">
+                    <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+                    <div class="adm-veh-info">
+                      <strong>{{ car.modelName }}</strong>
+                      <span>{{ car.series }} &middot; {{ car.category }} &middot; {{ car.fuelType }}</span>
+                    </div>
+                    <strong class="adm-price tabular">{{ formatINR(car.price) }}</strong>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <section class="adm-panel">
+              <div class="adm-panel-head">
+                <h2>Operations Shortcuts</h2>
+                <span class="adm-muted text-sm">11 Modules</span>
+              </div>
+              <div class="adm-shortcuts">
+                @for (sc of shortcuts; track sc.route) {
+                  <a [routerLink]="sc.route" class="adm-shortcut">
+                    <span class="sc-ico">{{ sc.icon }}</span>
+                    <div>
+                      <strong>{{ sc.title }}</strong>
+                      <span>{{ sc.subtitle }}</span>
+                    </div>
+                  </a>
+                }
+              </div>
+            </section>
+          </div>
+
+          <!-- Row 2: Recent Accounts + Recent Client Enquiries -->
+          <div class="adm-two-col" style="margin-top: 20px">
+            <section class="adm-panel">
+              <div class="adm-panel-head">
+                <h2>Recent Accounts</h2>
+                <a routerLink="/admin/users" class="adm-link">View all users &rarr;</a>
+              </div>
+              <div class="adm-list">
+                @for (u of recentUsers(); track u._id) {
+                  <div class="adm-user-row">
+                    <div class="adm-avatar">{{ (u.name || 'U')[0].toUpperCase() }}</div>
+                    <div class="adm-veh-info">
+                      <strong>{{ u.name }}</strong>
+                      <span>{{ u.email }}</span>
+                    </div>
+                    <span class="adm-role" [class.is-admin]="u.role === 'admin'">
+                      {{ u.role === 'admin' ? 'ADMIN' : 'CUSTOMER' }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <section class="adm-panel">
+              <div class="adm-panel-head">
+                <h2>Recent Client Enquiries</h2>
+                <a routerLink="/admin/enquiries" class="adm-link">View all inquiries &rarr;</a>
+              </div>
+              <div class="adm-list">
+                @for (e of recentEnquiries(); track e._id) {
+                  <div class="adm-enq-card">
+                    <div class="adm-enq-top">
+                      <div>
+                        <strong>{{ e.fullName }}</strong>
+                        <span class="adm-ref mono">{{ e.ticketId }}</span>
+                      </div>
+                      <span class="status-pill" [class]="getStatusClass(e.status)">{{ e.status }}</span>
+                    </div>
+                    <div class="adm-enq-meta">{{ e.email }}@if (e.phone) { &middot; {{ e.phone }} }</div>
+                    <p class="adm-enq-msg">{{ e.message }}</p>
+                  </div>
+                } @empty {
+                  <p class="adm-muted">No enquiries yet.</p>
+                }
+              </div>
+            </section>
+          </div>
+
+          <!-- Row 3: Upcoming VIP Test Drive Sessions -->
+          <section class="adm-panel" style="margin-top: 20px">
+            <div class="adm-panel-head">
+              <h2>Upcoming VIP Test Drive Sessions</h2>
+              <a routerLink="/admin/test-drives" class="adm-link">View all test drives &rarr;</a>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Pass Code</th>
+                    <th>Driver Name</th>
+                    <th>Vehicle Requested</th>
+                    <th>Date &amp; Time</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (td of upcomingTestDrives(); track td._id) {
+                    <tr>
+                      <td><strong class="adm-ref mono">{{ td.passId }}</strong></td>
+                      <td>{{ td.driverName }}</td>
+                      <td>{{ td.carName }}</td>
+                      <td class="tabular">{{ td.date }} &middot; {{ td.timeSlot }}</td>
+                      <td><span class="status-pill" [class]="getStatusClass(td.status)">{{ td.status }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE CARS ============ -->
+        @if (section() === 'cars') {
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <h2>Manage Cars ({{ cars().length }})</h2>
+              <button type="button" class="adm-btn-primary" (click)="openAddCar()">+ Add New Car</button>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Series / Category</th>
+                    <th>Powertrain</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (car of cars(); track car._id) {
+                    <tr>
+                      <td>
+                        <div class="adm-cell-car">
+                          <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+                          <strong>{{ car.modelName }}</strong>
+                        </div>
+                      </td>
+                      <td>{{ car.series }} &middot; {{ getCategoryDisplay(car.category) }}</td>
+                      <td>{{ car.fuelType }} &middot; {{ car.power || '—' }}</td>
+                      <td class="tabular">
+                        <div class="adm-price">{{ formatINR(car.price) }}</div>
+                        <div class="adm-muted text-sm">Token: {{ formatINR(car.tokenAmount ?? 100000) }}</div>
+                      </td>
+                      <td>
+                        <div class="stock-stepper-wrap">
+                          <div class="stock-stepper">
+                            <button
+                              type="button"
+                              class="stock-step-btn"
+                              aria-label="Decrease stock"
+                              [disabled]="stockBusyId() === car._id || car.stock <= 0"
+                              (click)="adjustCarStock(car, -1)"
+                            >
+                              &minus;
+                            </button>
+                            <span class="stock-step-val tabular">{{ car.stock }}</span>
+                            <button
+                              type="button"
+                              class="stock-step-btn"
+                              aria-label="Increase stock"
+                              [disabled]="stockBusyId() === car._id"
+                              (click)="adjustCarStock(car, 1)"
+                            >
+                              +
+                            </button>
+                          </div>
+                          @if (isOutOfStock(car)) {
+                            <span class="stock-out-badge">Out of Stock</span>
+                          } @else if (car.stock === 1) {
+                            <span class="stock-low-pulse">Low Stock (1 Left)</span>
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <div class="adm-acts" style="flex-wrap:wrap;gap:6px">
+                          @if (has3dModel(car)) {
+                            <span class="badge-3d-available" [title]="car.model3dUrl">3D Available</span>
+                          } @else {
+                            <span class="badge-3d-unavailable">3D Not Available</span>
+                          }
+                          <button type="button" class="adm-btn-sm adm-ok" (click)="openModel3dModal(car)">3D Model</button>
+                          <button type="button" class="adm-btn-sm" (click)="openEditCar(car)">Edit</button>
+                          <button type="button" class="adm-btn-sm adm-del" (click)="deleteCarTarget.set({ id: car._id, name: car.modelName })">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE BOOKINGS (Strict Status Actions + Pipeline) ============ -->
+        @if (section() === 'bookings') {
+          <div class="adm-fin-grid">
+            <div class="adm-kpi" data-accent="cyan">
+              <span class="adm-kpi-lbl">Total Revenue Pipeline</span>
+              <strong class="adm-kpi-val tabular">{{ formatCompactINR(financials().totalPipeline) }}</strong>
+            </div>
+            <div class="adm-kpi" data-accent="blue">
+              <span class="adm-kpi-lbl">Confirmed Value</span>
+              <strong class="adm-kpi-val tabular">{{ formatCompactINR(financials().confirmedValue) }}</strong>
+            </div>
+            <div class="adm-kpi" data-accent="amber">
+              <span class="adm-kpi-lbl">Pending Value</span>
+              <strong class="adm-kpi-val tabular">{{ formatCompactINR(financials().pendingValue) }}</strong>
+            </div>
+            <div class="adm-kpi" data-accent="emerald">
+              <span class="adm-kpi-lbl">Token Deposits</span>
+              <strong class="adm-kpi-val tabular">{{ formatCompactINR(financials().tokenDeposits) }}</strong>
+            </div>
+          </div>
+
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <h2>Manage Bookings ({{ filteredBookings().length }})</h2>
+              <div class="adm-head-tools">
+                <div class="adm-chips">
+                  @for (st of bookingStatusOptions; track st) {
+                    <button type="button" class="adm-chip" [class.active]="bookingFilter() === st" (click)="bookingFilter.set(st)">{{ st }}</button>
+                  }
+                </div>
+                <button type="button" class="adm-btn-ghost adm-export-btn" (click)="exportBookingsCsv()">
+                  &#8681; Export CSV
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Booking Ref</th>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Hub</th>
+                    <th>Value</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (b of filteredBookings(); track b._id) {
+                    <tr>
+                      <td><strong class="adm-ref mono">{{ b.bookingId }}</strong></td>
+                      <td>
+                        <div><strong>{{ b.name }}</strong></div>
+                        <div class="adm-muted text-sm">{{ b.email }}</div>
+                      </td>
+                      <td>
+                        <div>{{ b.carName }}</div>
+                        @if (b.paintColor) {
+                          <div class="adm-muted text-sm">{{ b.paintColor }}</div>
+                        }
+                      </td>
+                      <td class="text-sm">{{ b.dealership }}</td>
+                      <td class="tabular">{{ formatINR(getBookingValue(b)) }}</td>
+                      <td>
+                        <div class="sent-cell">
+                          <span class="status-pill" [class]="getStatusClass(b.status)">{{ b.status }}</span>
+                          @if (isRejectedOrCancelled(b.status)) {
+                            <span class="adm-muted" style="font-size: 11px">{{ getAutoDeleteLabel(b.status, b.rejectedAt) }}</span>
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <div class="adm-acts">
+                          @switch (getActionMode(b.status)) {
+                            @case ('pending') {
+                              <button type="button" class="adm-btn-sm adm-ok" [disabled]="busyId() === b._id" (click)="requestBookingStatus(b, 'Confirmed')">{{ busyId() === b._id ? 'Saving…' : 'Confirm' }}</button>
+                              <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === b._id" (click)="requestBookingStatus(b, 'Rejected')">Reject</button>
+                            }
+                            @case ('confirmed') {
+                              <button type="button" class="adm-btn-sm adm-purp" [disabled]="busyId() === b._id" (click)="requestBookingStatus(b, 'Delivered')">{{ busyId() === b._id ? 'Saving…' : 'Ready for Delivery' }}</button>
+                              <button type="button" class="adm-btn-sm adm-teal" [disabled]="busyId() === b._id" (click)="requestBookingStatus(b, 'Completed')">Mark Completed</button>
+                            }
+                            @case ('delivered') {
+                              <button type="button" class="adm-btn-sm adm-teal" [disabled]="busyId() === b._id" (click)="requestBookingStatus(b, 'Completed')">{{ busyId() === b._id ? 'Saving…' : 'Mark Completed' }}</button>
+                            }
+                            @case ('completed') {
+                              <span class="adm-final">Finalized</span>
+                            }
+                            @default {
+                              <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === b._id" (click)="requestDeleteBooking(b)">&#128465; Delete Now</button>
+                            }
+                          }
+                          @if (getActionMode(b.status) !== 'rejected') {
+                            <button
+                              type="button"
+                              class="adm-btn-sm"
+                              [disabled]="pdfBusyId() === b._id"
+                              (click)="downloadBookingPdf(b)"
+                            >
+                              {{ pdfBusyId() === b._id ? 'PDF…' : 'PDF Receipt' }}
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE SERVICES ============ -->
+        @if (section() === 'services') {
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <h2>Workshop Service Bookings ({{ filteredServices().length }})</h2>
+              <div class="adm-chips">
+                @for (st of serviceStatusOptions; track st) {
+                  <button type="button" class="adm-chip" [class.active]="serviceFilter() === st" (click)="serviceFilter.set(st)">{{ st }}</button>
+                }
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr><th>Ticket</th><th>Customer</th><th>Model &amp; Package</th><th>Slot</th><th>Cost</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                  @for (s of filteredServices(); track s._id) {
+                    <tr>
+                      <td><strong class="adm-ref mono">{{ s.ticketId }}</strong></td>
+                      <td><div><strong>{{ s.customerName }}</strong></div><div class="adm-muted text-sm">{{ s.phone }}</div></td>
+                      <td><div>{{ s.carModel }}</div><div class="adm-muted text-sm">{{ s.servicePackage }}</div></td>
+                      <td class="tabular">{{ s.preferredDate }} &middot; {{ s.preferredTime }}</td>
+                      <td class="tabular">{{ s.estimatedCost }}</td>
+                      <td>
+                        <div class="sent-cell">
+                          <span class="status-pill" [class]="getStatusClass(s.status)">{{ s.status }}</span>
+                          @if (isRejectedOrCancelled(s.status)) {
+                            <span class="adm-muted" style="font-size: 11px">{{ getAutoDeleteLabel(s.status, s.rejectedAt) }}</span>
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <div class="adm-acts">
+                          @switch (getServiceMode(s.status)) {
+                            @case ('pending') {
+                              <button type="button" class="adm-btn-sm adm-ok" [disabled]="busyId() === s._id" (click)="requestServiceStatus(s, 'Confirmed')">{{ busyId() === s._id ? 'Saving…' : 'Confirm' }}</button>
+                              <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === s._id" (click)="requestServiceStatus(s, 'Rejected')">Reject</button>
+                            }
+                            @case ('confirmed') {
+                              <button type="button" class="adm-btn-sm adm-teal" [disabled]="busyId() === s._id" (click)="requestServiceStatus(s, 'Completed')">{{ busyId() === s._id ? 'Saving…' : 'Mark Completed' }}</button>
+                            }
+                            @case ('completed') {
+                              <span class="adm-final">Completed</span>
+                            }
+                            @default {
+                              <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === s._id" (click)="requestDeleteService(s)">&#128465; Delete Now</button>
+                            }
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7" class="adm-muted" style="text-align:center;padding:24px">No service bookings match this filter.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE VARIANTS ============ -->
+        @if (section() === 'variants') {
+          <section class="adm-panel" style="margin-bottom: 18px">
+            <div class="adm-panel-head"><h2>Add Trim Variant</h2></div>
+            <form class="adm-inline-form" (ngSubmit)="addVariant()">
+              <input class="adm-input" name="vCar" [(ngModel)]="newVariant.carModel" placeholder="Car Model (e.g. BMW 7 Series)" required />
+              <input class="adm-input" name="vName" [(ngModel)]="newVariant.variantName" placeholder="Variant Name (e.g. 740i M Sport)" required />
+              <input class="adm-input" name="vEng" [(ngModel)]="newVariant.engine" placeholder="Engine" />
+              <input class="adm-input" name="vPow" [(ngModel)]="newVariant.power" placeholder="Power (e.g. 375 hp)" />
+              <input class="adm-input" type="number" name="vPrice" [(ngModel)]="newVariant.price" placeholder="Price INR" required />
+              <button type="submit" class="adm-btn-primary">Add Variant</button>
+            </form>
+          </section>
+          <section class="adm-panel">
+            <div class="adm-panel-head"><h2>Trim Variants ({{ variants().length }})</h2></div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Model</th><th>Variant</th><th>Powertrain</th><th>Price</th><th>Actions</th></tr></thead>
+                <tbody>
+                  @for (v of variants(); track v._id) {
+                    <tr>
+                      <td><strong>{{ v.carModel }}</strong></td>
+                      <td>{{ v.variantName }}</td>
+                      <td>{{ v.engine }} &middot; {{ v.power }} &middot; {{ v.fuelType }}</td>
+                      <td class="tabular adm-price">{{ formatINR(v.price) }}</td>
+                      <td><button type="button" class="adm-btn-sm adm-del" (click)="deleteVariant(v)">Delete</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE CATEGORIES ============ -->
+        @if (section() === 'categories') {
+          <section class="adm-panel" style="margin-bottom: 18px">
+            <div class="adm-panel-head"><h2>Create Category</h2></div>
+            <form class="adm-inline-form" (ngSubmit)="addCategory()">
+              <input class="adm-input" name="cName" [(ngModel)]="newCategory.name" placeholder="Category Name" required />
+              <input class="adm-input" name="cSeries" [(ngModel)]="newCategory.series" placeholder="Series" />
+              <input class="adm-input" name="cDesc" [(ngModel)]="newCategory.description" placeholder="Short description" />
+              <button type="submit" class="adm-btn-primary">Add Category</button>
+            </form>
+          </section>
+          <section class="adm-panel">
+            <div class="adm-panel-head"><h2>Fleet Categories ({{ categories().length }})</h2></div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Category</th><th>Series</th><th>Cars</th><th>Description</th><th>Actions</th></tr></thead>
+                <tbody>
+                  @for (c of categories(); track c._id) {
+                    <tr>
+                      <td><strong>{{ c.icon }} {{ c.name }}</strong></td>
+                      <td>{{ c.series || '—' }}</td>
+                      <td class="tabular">{{ c.carCount || 0 }}</td>
+                      <td class="adm-muted">{{ c.description }}</td>
+                      <td><button type="button" class="adm-btn-sm adm-del" (click)="deleteCategory(c)">Delete</button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE USERS (No Raw Passwords) ============ -->
+        @if (section() === 'users') {
+          <section class="adm-panel">
+            <div class="adm-panel-head"><h2>Customer &amp; Staff Accounts ({{ users().length }})</h2></div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  @for (u of users(); track u._id) {
+                    <tr>
+                      <td><strong>{{ u.name }}</strong></td>
+                      <td>{{ u.email }}</td>
+                      <td class="tabular">{{ u.phone || '—' }}</td>
+                      <td><span class="adm-role" [class.is-admin]="u.role === 'admin'">{{ (u.role || 'customer').toUpperCase() }}</span></td>
+                      <td><span class="status-pill" [class]="u.status === 'Suspended' ? 'status-cancelled' : 'status-completed'">{{ u.status || 'Active' }}</span></td>
+                      <td>
+                        <div class="adm-acts">
+                          @if (u.role !== 'admin') {
+                            <button type="button" class="adm-btn-sm" (click)="toggleUserStatus(u)">{{ u.status === 'Suspended' ? 'Activate' : 'Suspend' }}</button>
+                            <button type="button" class="adm-btn-sm adm-del" (click)="deleteUser(u)">Delete</button>
+                          } @else {
+                            <span class="adm-final">Protected</span>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE CAR IMAGES ============ -->
+        @if (section() === 'images') {
+          <section class="adm-panel">
+            <div class="adm-panel-head"><h2>Manage Car Images ({{ cars().length }} Digital Assets)</h2></div>
+            <div class="adm-img-grid">
+              @for (car of cars(); track car._id) {
+                <div class="adm-img-card">
+                  <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+                  <div class="adm-img-body">
+                    <strong>{{ car.modelName }}</strong>
+                    <div class="adm-img-edit">
+                      <input class="adm-input" [(ngModel)]="imageDrafts[car._id]" placeholder="filename.jpg or https://..." />
+                      <button type="button" class="adm-btn-sm adm-ok" (click)="saveCarImage(car)">Save</button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE ENQUIRIES ============ -->
+        @if (section() === 'enquiries') {
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <h2>Concierge Enquiries ({{ enquiries().length }})</h2>
+              <button type="button" class="adm-btn-ghost adm-export-btn" (click)="exportEnquiriesCsv()">
+                &#8681; Export CSV
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Ticket</th><th>Client</th><th>Message</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+                <tbody>
+                  @for (e of enquiries(); track e._id) {
+                    <tr>
+                      <td><strong class="adm-ref mono">{{ e.ticketId }}</strong></td>
+                      <td><div><strong>{{ e.fullName }}</strong></div><div class="adm-muted text-sm">{{ e.email }}</div></td>
+                      <td style="max-width: 340px">{{ e.message }}</td>
+                      <td><span class="status-pill" [class]="getStatusClass(e.status)">{{ e.status }}</span></td>
+                      <td class="tabular text-sm">{{ e.createdAt | date: 'mediumDate' }}</td>
+                      <td>
+                        <div class="adm-acts">
+                          @if (e.status === 'New') {
+                            <button type="button" class="adm-btn-sm adm-ok" (click)="updateEnquiryStatus(e, 'Contacted')">Contacted</button>
+                          }
+                          @if (e.status !== 'Closed') {
+                            <button type="button" class="adm-btn-sm adm-teal" (click)="updateEnquiryStatus(e, 'Closed')">Close</button>
+                          }
+                          <button type="button" class="adm-btn-sm adm-del" (click)="deleteEnquiry(e)">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ TEST DRIVES ============ -->
+        @if (section() === 'test-drives') {
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <h2>VIP Test Drives ({{ filteredTestDrives().length }})</h2>
+              <div class="adm-head-tools">
+                <div class="adm-chips">
+                  @for (st of testDriveStatusOptions; track st) {
+                    <button type="button" class="adm-chip" [class.active]="testDriveFilter() === st" (click)="testDriveFilter.set(st)">{{ st }}</button>
+                  }
+                </div>
+                <button type="button" class="adm-btn-ghost adm-export-btn" (click)="exportTestDrivesCsv()">
+                  &#8681; Export CSV
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Pass Code</th><th>Driver</th><th>Vehicle</th><th>Date &amp; Time</th><th>Hub</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                  @for (td of filteredTestDrives(); track td._id) {
+                    <tr>
+                      <td><strong class="adm-ref mono">{{ td.passId }}</strong></td>
+                      <td><div><strong>{{ td.driverName }}</strong></div><div class="adm-muted text-sm">{{ td.driverEmail }}</div></td>
+                      <td>{{ td.carName }}</td>
+                      <td class="tabular">{{ td.date }} &middot; {{ td.timeSlot }}</td>
+                      <td class="text-sm">{{ td.dealership }}</td>
+                      <td>
+                        <div class="sent-cell">
+                          <span class="status-pill" [class]="getStatusClass(td.status)">{{ td.status }}</span>
+                          @if (isRejectedOrCancelled(td.status)) {
+                            <span class="adm-muted" style="font-size: 11px">{{ getAutoDeleteLabel(td.status, td.rejectedAt) }}</span>
+                          }
+                        </div>
+                      </td>
+                      <td>
+                        <div class="adm-acts">
+                          @switch (getTestDriveMode(td.status)) {
+                            @case ('pending') {
+                              <button type="button" class="adm-btn-sm adm-ok" [disabled]="busyId() === td._id" (click)="requestTestDriveStatus(td, 'Confirmed')">{{ busyId() === td._id ? 'Saving…' : 'Confirm' }}</button>
+                              <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === td._id" (click)="requestTestDriveStatus(td, 'Rejected')">Reject</button>
+                            }
+                            @case ('confirmed') {
+                              <button type="button" class="adm-btn-sm adm-teal" [disabled]="busyId() === td._id" (click)="requestTestDriveStatus(td, 'Completed')">{{ busyId() === td._id ? 'Saving…' : 'Mark Completed' }}</button>
+                            }
+                            @case ('completed') {
+                              <span class="adm-final">Finalized</span>
+                            }
+                            @default {
+                              <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === td._id" (click)="requestDeleteTestDrive(td)">&#128465; Delete Now</button>
+                            }
+                          }
+                          @if (getTestDriveMode(td.status) !== 'rejected') {
+                            <button
+                              type="button"
+                              class="adm-btn-sm"
+                              [disabled]="pdfBusyId() === td._id"
+                              (click)="downloadTestDrivePdf(td)"
+                            >
+                              {{ pdfBusyId() === td._id ? 'PDF…' : 'PDF Pass' }}
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ MANAGE REVIEWS ============ -->
+        @if (section() === 'reviews') {
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <div>
+                <h2>Customer Reviews ({{ filteredReviews().length }})</h2>
+                <span class="adm-muted text-sm">AI sentiment combines star rating &amp; keyword scoring</span>
+              </div>
+              <div class="adm-chips" role="group" aria-label="Filter reviews by sentiment">
+                <button
+                  type="button"
+                  class="adm-chip"
+                  [class.active]="reviewSentimentFilter() === 'All'"
+                  (click)="reviewSentimentFilter.set('All')"
+                >
+                  All ({{ reviewSentimentCounts().all }})
+                </button>
+                <button
+                  type="button"
+                  class="sent-pill-btn positive"
+                  [class.active]="reviewSentimentFilter() === 'Positive'"
+                  (click)="reviewSentimentFilter.set('Positive')"
+                >
+                  Positive ({{ reviewSentimentCounts().positive }})
+                </button>
+                <button
+                  type="button"
+                  class="sent-pill-btn neutral"
+                  [class.active]="reviewSentimentFilter() === 'Neutral'"
+                  (click)="reviewSentimentFilter.set('Neutral')"
+                >
+                  Neutral ({{ reviewSentimentCounts().neutral }})
+                </button>
+                <button
+                  type="button"
+                  class="sent-pill-btn negative"
+                  [class.active]="reviewSentimentFilter() === 'Negative'"
+                  (click)="reviewSentimentFilter.set('Negative')"
+                >
+                  Negative ({{ reviewSentimentCounts().negative }})
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="adm-table">
+                <thead>
+                  <tr>
+                    <th>Author</th>
+                    <th>Model</th>
+                    <th>Rating</th>
+                    <th>Sentiment</th>
+                    <th>Review</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of filteredReviews(); track r._id) {
+                    @let sent = getReviewSentiment(r);
+                    <tr [class.row-negative]="sent.label === 'Negative'">
+                      <td><strong>{{ r.userName }}</strong></td>
+                      <td>{{ r.carModel }}</td>
+                      <td class="adm-stars">{{ r.rating }}/5 ★</td>
+                      <td>
+                        <div class="sent-cell">
+                          <span
+                            class="sent-badge"
+                            [class.positive]="sent.label === 'Positive'"
+                            [class.neutral]="sent.label === 'Neutral'"
+                            [class.negative]="sent.label === 'Negative'"
+                            [title]="'Score: ' + sent.score"
+                          >
+                            {{ sent.label }}
+                          </span>
+                          @if (sent.needsFollowUp) {
+                            <span class="followup-pill">Needs Follow-up</span>
+                          }
+                        </div>
+                      </td>
+                      <td style="max-width: 340px">{{ r.reviewText }}</td>
+                      <td><span class="status-pill" [class]="getStatusClass(r.status)">{{ r.status }}</span></td>
+                      <td>
+                        <div class="adm-acts">
+                          @if (r.status === 'Approved') {
+                            <button type="button" class="adm-btn-sm" [disabled]="busyId() === r._id" (click)="updateReviewStatus(r, 'Hidden')">{{ busyId() === r._id ? 'Saving…' : 'Hide' }}</button>
+                          } @else {
+                            <button type="button" class="adm-btn-sm adm-teal" [disabled]="busyId() === r._id" (click)="updateReviewStatus(r, 'Approved')">{{ busyId() === r._id ? 'Saving…' : 'Approve' }}</button>
+                          }
+                          <button type="button" class="adm-btn-sm adm-del" [disabled]="busyId() === r._id" (click)="requestDeleteReview(r)">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="7" class="adm-muted" style="text-align:center;padding:28px">
+                        No reviews match the selected sentiment filter.
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <!-- ============ ADMIN PROFILE ============ -->
+        @if (section() === 'profile') {
+          <section class="adm-panel" style="max-width: 580px">
+            <div class="adm-panel-head"><h2>Admin Profile</h2></div>
+            <form class="adm-form-stack" (ngSubmit)="saveProfile()">
+              <div><label class="adm-lbl">Email (Master Admin)</label><input class="adm-input" [value]="auth.currentUser()?.email" disabled /></div>
+              <div><label class="adm-lbl">Full Name</label><input class="adm-input" name="pName" [(ngModel)]="profileName" required /></div>
+              <div><label class="adm-lbl">Phone Number</label><input class="adm-input" name="pPhone" [(ngModel)]="profilePhone" /></div>
+              <button type="submit" class="adm-btn-primary">Save Profile</button>
+            </form>
+          </section>
+        }
+
+        <!-- ============ SETTINGS ============ -->
+        @if (section() === 'settings') {
+          <section class="adm-panel" style="max-width: 720px">
+            <div class="adm-panel-head"><h2>System Settings</h2></div>
+            <form class="adm-form-stack" (ngSubmit)="saveSettings()">
+              <div class="adm-two-col">
+                <div><label class="adm-lbl">Website Name</label><input class="adm-input" name="sWeb" [(ngModel)]="settingsForm.websiteName" /></div>
+                <div><label class="adm-lbl">Contact Email</label><input class="adm-input" name="sMail" [(ngModel)]="settingsForm.contactEmail" /></div>
+                <div><label class="adm-lbl">Toll-Free Number</label><input class="adm-input" name="sNum" [(ngModel)]="settingsForm.contactNumber" /></div>
+                <div><label class="adm-lbl">Roadside Assistance</label><input class="adm-input" name="sRsa" [(ngModel)]="settingsForm.roadsideAssistance" /></div>
+                <div><label class="adm-lbl">Booking Token Amount</label><input class="adm-input" name="sTok" [(ngModel)]="settingsForm.bookingTokenAmount" /></div>
+                <div><label class="adm-lbl">Working Hours</label><input class="adm-input" name="sHrs" [(ngModel)]="settingsForm.workingHours" /></div>
+              </div>
+              <div><label class="adm-lbl">Showroom Address</label><input class="adm-input" name="sAddr" [(ngModel)]="settingsForm.address" /></div>
+              <div><label class="adm-lbl">Footer Text</label><input class="adm-input" name="sFoot" [(ngModel)]="settingsForm.footerText" /></div>
+              <div class="adm-toggle-grid">
+                <label class="adm-toggle-card" [class.paused]="!settingsForm.enableOnlineBookings">
+                  <div class="adm-toggle-head">
+                    <input
+                      type="checkbox"
+                      name="sOnline"
+                      [(ngModel)]="settingsForm.enableOnlineBookings"
+                      (change)="onToggleFeature('enableOnlineBookings')"
+                    />
+                    <strong>Enable Online Bookings</strong>
+                    <span class="status-pill" [class]="settingsForm.enableOnlineBookings ? 'status-completed' : 'status-cancelled'">
+                      {{ settingsForm.enableOnlineBookings ? 'ACTIVE' : 'PAUSED' }}
+                    </span>
+                  </div>
+                  <span class="adm-muted text-sm">
+                    Controls Pre-Order / Reserve forms &amp; buttons and enforces HTTP 403 server-side when paused.
+                  </span>
+                </label>
+
+                <label class="adm-toggle-card" [class.paused]="!settingsForm.enableTestDriveBooking">
+                  <div class="adm-toggle-head">
+                    <input
+                      type="checkbox"
+                      name="sTd"
+                      [(ngModel)]="settingsForm.enableTestDriveBooking"
+                      (change)="onToggleFeature('enableTestDriveBooking')"
+                    />
+                    <strong>Enable Test Drive Bookings</strong>
+                    <span class="status-pill" [class]="settingsForm.enableTestDriveBooking ? 'status-completed' : 'status-cancelled'">
+                      {{ settingsForm.enableTestDriveBooking ? 'ACTIVE' : 'PAUSED' }}
+                    </span>
+                  </div>
+                  <span class="adm-muted text-sm">
+                    Controls Test Drive forms &amp; VIP Test Drive buttons and enforces HTTP 403 server-side when paused.
+                  </span>
+                </label>
+              </div>
+              <button type="submit" class="adm-btn-primary">Save Settings</button>
+            </form>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Car Modal -->
+@if (carModalOpen()) {
+  <div class="modal-backdrop" (click)="carModalOpen.set(false)">
+    <div class="modal-panel adm-modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editingCarId() ? 'Edit BMW Model' : 'Add New Car' }}</h3>
+        <button type="button" class="adm-modal-x" (click)="carModalOpen.set(false)">&times;</button>
+      </div>
+      <form (ngSubmit)="saveCar()">
+        <div class="modal-body form-grid">
+          <div class="form-group">
+            <label class="adm-lbl">Model Name *</label>
+            <input
+              class="adm-input"
+              name="mName"
+              [(ngModel)]="carForm.modelName"
+              placeholder="e.g. BMW M5 CS, BMW i7 xDrive60"
+              required
+            />
+          </div>
+          <div class="form-group"><label class="adm-lbl">Series *</label><input class="adm-input" name="mSeries" [(ngModel)]="carForm.series" required /></div>
+          <div class="form-group full">
+            <label class="adm-lbl">Tagline / Showroom Headline</label>
+            <input
+              class="adm-input"
+              name="mTagline"
+              [(ngModel)]="carForm.tagline"
+              placeholder="e.g. Track-Born Precision. Unrivaled Street Presence."
+            />
+          </div>
+          <div class="form-group full">
+            <label class="adm-lbl">Marketing Description</label>
+            <textarea
+              class="adm-input"
+              name="mDesc"
+              rows="3"
+              [(ngModel)]="carForm.description"
+              placeholder="Luxury 2–3 sentence vehicle overview"
+            ></textarea>
+          </div>
+          <div class="form-group">
+            <label class="adm-lbl">Category</label>
+            <select class="adm-input" name="mCat" [(ngModel)]="carForm.category">
+              @for (c of carCategories; track c) { <option [value]="c">{{ c }}</option> }
+            </select>
+          </div>
+          <div class="form-group"><label class="adm-lbl">Price (INR) *</label><input class="adm-input" type="number" name="mPrice" [(ngModel)]="carForm.price" required /></div>
+          <div class="form-group"><label class="adm-lbl">Booking Token Amount (₹)</label><input class="adm-input" type="number" min="0" name="mToken" [(ngModel)]="carForm.tokenAmount" placeholder="100000" /></div>
+          <div class="form-group"><label class="adm-lbl">Fuel Type</label><input class="adm-input" name="mFuel" [(ngModel)]="carForm.fuelType" /></div>
+          <div class="form-group"><label class="adm-lbl">Transmission</label><input class="adm-input" name="mTrans" [(ngModel)]="carForm.transmission" /></div>
+          <div class="form-group"><label class="adm-lbl">Engine / Motor</label><input class="adm-input" name="mEng" [(ngModel)]="carForm.engine" /></div>
+          <div class="form-group"><label class="adm-lbl">Power</label><input class="adm-input" name="mPow" [(ngModel)]="carForm.power" /></div>
+          <div class="form-group"><label class="adm-lbl">Torque</label><input class="adm-input" name="mTrq" [(ngModel)]="carForm.torque" /></div>
+          <div class="form-group"><label class="adm-lbl">0-100 km/h</label><input class="adm-input" name="mAcc" [(ngModel)]="carForm.acceleration" /></div>
+          <div class="form-group"><label class="adm-lbl">Top Speed</label><input class="adm-input" name="mTop" [(ngModel)]="carForm.topSpeed" /></div>
+          <div class="form-group"><label class="adm-lbl">Seats</label><input class="adm-input" type="number" name="mSeats" [(ngModel)]="carForm.seats" /></div>
+          <div class="form-group"><label class="adm-lbl">Stock</label><input class="adm-input" type="number" name="mStk" [(ngModel)]="carForm.stock" /></div>
+          <div class="form-group">
+            <label class="adm-lbl">Stock Status</label>
+            <select class="adm-input" name="mSts" [(ngModel)]="carForm.stockStatus">
+              @for (ss of stockStatuses; track ss) { <option [value]="ss">{{ ss }}</option> }
+            </select>
+          </div>
+          <div class="form-group full adm-3d-box">
+            <div class="adm-3d-head">
+              <label class="adm-lbl" style="margin:0">Image URL / Filename</label>
+              @if (uploadingCarImage()) {
+                <span class="adm-file-chip mono">Uploading…</span>
+              } @else if (carForm.imageUrl.startsWith('/uploads/images/')) {
+                <span class="badge-3d-ready">Uploaded</span>
+              }
+            </div>
+            <input
+              class="adm-input"
+              name="mImg"
+              [(ngModel)]="carForm.imageUrl"
+              placeholder="Paste URL/filename (e.g. bmw7sedan.jpg) or upload below"
+            />
+            <div class="adm-img-upload-row">
+              <div class="adm-img-upload-ctrl">
+                <input
+                  #carImgFileInput
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.avif"
+                  class="adm-file-input"
+                  (change)="onCarImageSelected($event)"
+                />
+                <span class="adm-muted text-sm">
+                  {{ selectedImageName() || 'No file chosen' }} (JPG, PNG, WEBP, AVIF · max 10 MB)
+                </span>
+                @if (selectedImageName()) {
+                  <button
+                    type="button"
+                    class="adm-btn-sm adm-del"
+                    style="align-self:flex-start"
+                    (click)="resetCarImageUploadState(carImgFileInput)"
+                  >
+                    Clear Selection
+                  </button>
+                }
+              </div>
+              @if (getCarFormPreviewSrc(); as previewSrc) {
+                <img
+                  class="adm-img-preview"
+                  [src]="previewSrc"
+                  [alt]="carForm.modelName || 'Vehicle preview'"
+                  (error)="onCarImgError($event)"
+                />
+              }
+            </div>
+            @if (imageUploadError()) {
+              <div class="adm-file-err">{{ imageUploadError() }}</div>
+            }
+          </div>
+          <div class="form-group full adm-3d-box">
+            <div class="adm-3d-head">
+              <label class="adm-lbl" style="margin:0">3D Model (<code>.glb</code> / <code>.gltf</code>)</label>
+              @if (selectedModelFile() || carForm.model3dUrl.trim()) {
+                <span class="badge-3d-ready">3D Ready</span>
+              }
+            </div>
+            <input
+              class="adm-input"
+              name="mModel3dUrl"
+              list="local-glb-presets"
+              [(ngModel)]="carForm.model3dUrl"
+              placeholder="Paste URL/path (e.g. /models/2023_bmw_xm.glb or https://...)"
+            />
+            <datalist id="local-glb-presets">
+              @for (preset of localGlbPresets; track preset.url) {
+                <option [value]="preset.url">{{ preset.label }}</option>
+              }
+            </datalist>
+            <div class="adm-file-row">
+              <input
+                #glbFileInput
+                type="file"
+                accept=".glb,.gltf"
+                class="adm-file-input"
+                (change)="onModelFileSelected($event)"
+              />
+              @if (selectedModelFile(); as f) {
+                <span class="adm-file-chip mono">Selected: {{ f.name }} ({{ formatFileSizeMb(f.size) }})</span>
+                <button type="button" class="adm-btn-sm adm-del" (click)="clearSelectedModelFile(glbFileInput)">Clear File</button>
+              } @else if (carForm.model3dUrl.trim()) {
+                <button type="button" class="adm-btn-sm" (click)="carForm.model3dUrl = ''">Clear URL</button>
+              }
+            </div>
+            @if (modelFileError()) {
+              <div class="adm-file-err">{{ modelFileError() }}</div>
+            }
+            <span class="adm-muted text-sm">
+              Upload a <code>.glb</code>/<code>.gltf</code> file (max 500 MB, saved to backend <code>/uploads/models/</code>) OR pick/paste a direct path above.
+            </span>
+          </div>
+          <div class="form-group full"><label class="adm-lbl">Features (comma-separated)</label><input class="adm-input" name="mFeat" [(ngModel)]="carForm.featuresText" /></div>
+          <div class="form-group full">
+            <label class="adm-checks"><input type="checkbox" name="mIsFeat" [(ngModel)]="carForm.isFeatured" /> Featured on Home Page</label>
+          </div>
+        </div>
+        <div class="modal-footer adm-modal-foot">
+          <button type="button" class="adm-btn-ghost" (click)="carModalOpen.set(false)">Cancel</button>
+          <button type="submit" class="adm-btn-primary" [disabled]="savingCar() || uploadingCarImage()">{{ savingCar() ? 'Saving…' : uploadingCarImage() ? 'Uploading Image…' : 'Save Vehicle' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Quick 3D Model Manager Modal -->
+@if (model3dCar(); as mCar) {
+  <div class="modal-backdrop" (click)="closeModel3dModal()">
+    <div class="modal-panel adm-modal" style="max-width: 520px" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="adm-eyebrow">3D STUDIO ASSET CONTROL</span>
+          <h3>{{ mCar.modelName }}</h3>
+        </div>
+        <button type="button" class="adm-modal-x" (click)="closeModel3dModal()">&times;</button>
+      </div>
+      <form (ngSubmit)="saveQuickModel3d()">
+        <div class="modal-body adm-form-stack">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <span class="adm-muted text-sm">Current Status:</span>
+            @if (has3dModel(mCar)) {
+              <span class="badge-3d-available">3D Available</span>
+            } @else {
+              <span class="badge-3d-unavailable">3D Not Available</span>
+            }
+          </div>
+
+          <div class="adm-3d-box">
+            <label class="adm-lbl" style="margin:0">Paste / Pick <code>.glb</code> or <code>.gltf</code> Path / URL</label>
+            <input
+              class="adm-input"
+              name="qModelUrl"
+              list="local-glb-presets-quick"
+              [(ngModel)]="model3dDraftUrl"
+              placeholder="/models/2023_bmw_xm.glb or https://..."
+            />
+            <datalist id="local-glb-presets-quick">
+              @for (preset of localGlbPresets; track preset.url) {
+                <option [value]="preset.url">{{ preset.label }}</option>
+              }
+            </datalist>
+
+            <label class="adm-lbl" style="margin:8px 0 0">Or Upload <code>.glb</code> / <code>.gltf</code> File (max 500 MB)</label>
+            <div class="adm-file-row">
+              <input
+                #quickGlbInput
+                type="file"
+                accept=".glb,.gltf"
+                class="adm-file-input"
+                (change)="onQuickModelFileSelected($event)"
+              />
+              @if (quickModelFile(); as qf) {
+                <span class="adm-file-chip mono">{{ qf.name }} ({{ formatFileSizeMb(qf.size) }})</span>
+                <button type="button" class="adm-btn-sm adm-del" (click)="quickModelFile.set(null); quickModelError.set(''); quickGlbInput.value = ''">Clear</button>
+              }
+            </div>
+            @if (quickModelError()) {
+              <div class="adm-file-err">{{ quickModelError() }}</div>
+            }
+          </div>
+        </div>
+        <div class="modal-footer adm-modal-foot" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+          @if (confirmRemove3d()) {
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="adm-muted text-sm" style="color:#991b1b">Remove 3D model for {{ mCar.modelName }}?</span>
+              <button
+                type="button"
+                class="adm-btn-sm adm-del"
+                style="padding: 8px 12px"
+                [disabled]="savingModel3d()"
+                (click)="removeQuickModel3d()"
+              >
+                {{ savingModel3d() ? 'Removing…' : 'Confirm Remove' }}
+              </button>
+              <button type="button" class="adm-btn-ghost" (click)="confirmRemove3d.set(false)">Keep</button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="adm-btn-sm adm-del"
+              style="padding: 8px 12px"
+              [disabled]="savingModel3d() || !has3dModel(mCar)"
+              (click)="removeQuickModel3d()"
+            >
+              Mark Not Available / Remove
+            </button>
+          }
+          <div style="display:flex;gap:8px">
+            <button type="button" class="adm-btn-ghost" (click)="closeModel3dModal()">Cancel</button>
+            <button type="submit" class="adm-btn-primary" [disabled]="savingModel3d()">
+              {{ savingModel3d() ? 'Saving…' : 'Save 3D Model' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Delete Confirm Modal -->
+@if (deleteCarTarget(); as target) {
+  <div class="modal-backdrop" (click)="deleteCarTarget.set(null)">
+    <div class="modal-panel adm-modal" style="max-width: 420px" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Delete Vehicle</h3>
+        <button type="button" class="adm-modal-x" (click)="deleteCarTarget.set(null)">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: #475569">Remove <strong>{{ target.name }}</strong> from the shared MongoDB fleet?</p>
+      </div>
+      <div class="modal-footer adm-modal-foot">
+        <button type="button" class="adm-btn-ghost" (click)="deleteCarTarget.set(null)">Cancel</button>
+        <button type="button" class="adm-btn-sm adm-del" style="padding: 9px 16px" (click)="executeDeleteCar()">Delete</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Unified Action Confirmation Modal (Confirm / Reject / Delete) -->
+@if (pendingConfirm(); as pc) {
+  <div class="modal-backdrop" (click)="cancelPendingConfirm()">
+    <div class="modal-panel adm-modal" style="max-width: 440px" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ pc.title }}</h3>
+        <button type="button" class="adm-modal-x" (click)="cancelPendingConfirm()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: #475569; margin: 0; line-height: 1.55">{{ pc.message }}</p>
+      </div>
+      <div class="modal-footer adm-modal-foot">
+        <button type="button" class="adm-btn-ghost" (click)="cancelPendingConfirm()">Cancel</button>
+        <button
+          type="button"
+          [class]="pc.tone === 'danger' ? 'adm-btn-sm adm-del' : 'adm-btn-primary'"
+          style="padding: 8px 16px"
+          (click)="runPendingConfirm()"
+        >
+          {{ pc.confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,384 @@
+<div class="s3d-stage" [class.is-dark-scene]="lightingPreset() !== 'daylight'">
+  <!-- Full-Bleed 3D Architectural Viewport -->
+  <div #canvasHost class="s3d-canvas-host" aria-label="Interactive 3D BMW Configurator"></div>
+
+  <!-- Top-Left Floating Model Switcher Pill (Frosted White) -->
+  <div class="s3d-top-bar">
+    <div class="s3d-switcher">
+      <select
+        class="s3d-drop s3d-cat-drop"
+        [ngModel]="categoryFilter()"
+        (ngModelChange)="onCategoryChange($event)"
+        aria-label="Filter by category"
+      >
+        @for (cat of categories; track cat) {
+          <option [value]="cat">{{ cat }}</option>
+        }
+      </select>
+      <span class="s3d-sep"></span>
+      <select
+        class="s3d-drop s3d-car-drop"
+        [ngModel]="selectedCarId()"
+        (ngModelChange)="onCarChange($event)"
+        aria-label="Select BMW model"
+      >
+        @for (car of filteredCars(); track car._id) {
+          <option [value]="car._id">
+            {{ car.modelName }} ({{ formatINR(car.price) }}) &middot; [{{ has3dModel(car) ? '3D Available' : '3D Not Available' }}]
+          </option>
+        }
+      </select>
+    </div>
+
+    @if (selectedCar(); as car) {
+      <div class="s3d-status-chip">
+        <span class="s3d-dot" [class.ok]="selectedHas3d()"></span>
+        <span>
+          {{
+            selectedHas3d()
+              ? (loadedFromCache() ? '3D Ready · Cached' : '3D Studio Ready')
+              : '3D Not Available'
+          }}
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- Loading Spinner + Progress Bar Overlay -->
+  @if (modelLoading()) {
+    <div class="s3d-overlay" role="status" aria-live="polite">
+      <div class="s3d-loader-card">
+        <div class="s3d-spinner"></div>
+        <strong>Loading {{ activeModelLabel() || 'BMW 3D Model' }}…</strong>
+        <div class="s3d-prog-track" aria-hidden="true">
+          <div class="s3d-prog-fill" [style.width.%]="loadProgress() || 12"></div>
+        </div>
+        <span class="mono">{{ loadProgress() > 0 ? loadProgress() + '% downloaded' : 'Preparing architectural lighting…' }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- 3D Model Not Available Overlay Card (Never leaves previous car mesh on screen) -->
+  @if (modelUnavailable() && !modelLoading()) {
+    <div class="s3d-overlay s3d-missing">
+      <div class="s3d-miss-card">
+        @if (selectedCar(); as car) {
+          <img
+            [src]="resolveCarImage(car.imageUrl)"
+            [alt]="car.modelName"
+            class="s3d-miss-thumb"
+            (error)="onCarImgError($event)"
+          />
+          <div class="s3d-miss-body">
+            <span class="badge-3d-unavailable">3D Model Not Available</span>
+            <h3>{{ car.modelName }}</h3>
+            <div class="s3d-miss-specs mono">
+              <span>{{ formatINR(car.price) }}</span>
+              @if (car.power) { <span>&middot; {{ car.power }}</span> }
+              @if (car.acceleration) { <span>&middot; {{ car.acceleration }}</span> }
+              @if (car.topSpeed) { <span>&middot; {{ car.topSpeed }}</span> }
+            </div>
+            <p>
+              3D view is currently not available for this model. You can still view specs,
+              calculate On-Road Price, or book a Test Drive.
+            </p>
+            @if (modelLoadError()) {
+              <span class="s3d-err-sub mono">{{ modelLoadError() }}</span>
+            }
+            <div class="s3d-miss-actions">
+              <a [routerLink]="['/cars', car._id]" class="btn btn-primary btn-sm">
+                Specs &amp; On-Road Price
+              </a>
+              @if (settings.enableTestDriveBookings()) {
+                <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-outline btn-sm">
+                  Book Test Drive
+                </a>
+              }
+              @if (auth.isAdmin()) {
+                <a routerLink="/admin/cars" class="btn btn-outline btn-sm">Open Manage Cars</a>
+              }
+              @if (modelLoadError()) {
+                <button type="button" class="btn btn-outline btn-sm" (click)="retryLoad()">Retry Load</button>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="s3d-miss-body">
+            <span class="badge-3d-unavailable">3D Model Not Available</span>
+            <p>Select a BMW model marked <strong>[3D Available]</strong> to explore it in 3D.</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Bottom-Left Stacked Floating Pill Controls (Frosted White) -->
+  <div class="s3d-left-dock">
+    <div class="s3d-pill-stack">
+      <button
+        type="button"
+        class="s3d-pill"
+        [class.active]="activeCameraView() === 'exterior'"
+        (click)="setCameraView('exterior')"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3a9 9 0 1 0 9 9" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        360° View
+      </button>
+
+      <button
+        type="button"
+        class="s3d-pill"
+        [class.active]="autoRotate()"
+        (click)="toggleAutoRotate()"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M10 9l5 3-5 3z" />
+        </svg>
+        Auto-Rotate: {{ autoRotate() ? 'ON' : 'OFF' }}
+      </button>
+
+      <button
+        type="button"
+        class="s3d-pill"
+        [class.active]="activeCameraView() === 'interior'"
+        (click)="setCameraView('interior')"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        Interior View
+      </button>
+    </div>
+
+    <!-- Frosted Studio Lighting Card -->
+    <div class="s3d-light-card">
+      <span class="s3d-light-title">Studio Lighting</span>
+      <div class="s3d-light-list">
+        <button type="button" [class.active]="lightingPreset() === 'cyber'" (click)="selectLighting('cyber')">
+          <span class="ld-dot ld-cyber"></span>
+          Midnight Cyber
+        </button>
+        <button type="button" [class.active]="lightingPreset() === 'daylight'" (click)="selectLighting('daylight')">
+          <span class="ld-dot ld-day"></span>
+          Daylight Studio
+        </button>
+        <button type="button" [class.active]="lightingPreset() === 'msport'" (click)="selectLighting('msport')">
+          <span class="ld-dot ld-msport"></span>
+          Neon M-Sport
+        </button>
+      </div>
+    </div>
+
+    <div class="s3d-pill-row-bottom">
+      <button
+        type="button"
+        class="s3d-pill"
+        [class.active]="showFloorGrid()"
+        (click)="toggleFloorGrid()"
+      >
+        Floor Grid: {{ showFloorGrid() ? 'ON' : 'OFF' }}
+      </button>
+
+      <button
+        type="button"
+        class="s3d-pill"
+        [class.active]="headlightsOn()"
+        (click)="toggleHeadlights()"
+      >
+        Headlights: {{ headlightsOn() ? 'ON' : 'OFF' }}
+      </button>
+
+      @if (selectedCar(); as car) {
+        <button
+          type="button"
+          class="btn-sound"
+          [class.playing]="sound.isPlaying() && sound.activeKey() === 'studio-' + car._id"
+          (click)="toggleEngineSound()"
+          [title]="soundProfile().label"
+        >
+          @if (sound.isPlaying() && sound.activeKey() === 'studio-' + car._id) {
+            <span class="eq-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            Stop
+          } @else {
+            &#9654; {{ soundProfile().buttonLabel }}
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Right Floating Frosted White Configurator Sidebar Card -->
+  <aside class="s3d-panel">
+    <!-- Header -->
+    @if (selectedCar(); as car) {
+      <div class="s3d-panel-head">
+        <span class="s3d-arch-tag">{{ archetypeLabel() }}</span>
+        <h2>{{ car.modelName }}</h2>
+        <div class="s3d-head-price tabular">{{ formatINR(car.price) }}</div>
+        <span class="s3d-head-sub">Ex-Showroom details &middot; {{ car.power || 'BMW Precision' }}</span>
+      </div>
+    }
+
+    <!-- Scrollable Options -->
+    <div class="s3d-panel-scroll">
+      <!-- 1. Exterior Color -->
+      <section class="s3d-sec">
+        <div class="s3d-sec-head">
+          <h3>Exterior Color</h3>
+          <span>{{ selectedPaint().name }}</span>
+        </div>
+        <div class="s3d-color-grid">
+          @for (paint of paints; track paint.code) {
+            <button
+              type="button"
+              class="s3d-color-tile"
+              [class.active]="selectedPaint().code === paint.code"
+              (click)="selectPaint(paint)"
+              [title]="paint.name + ' (' + (paint.priceAdd === 0 ? 'Included' : '+' + formatINR(paint.priceAdd)) + ')'"
+            >
+              <span class="s3d-color-rect" [style.background]="paint.hex"></span>
+              <span class="s3d-color-name">{{ paint.name.split(' ')[0] }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- 2. Wheels & Tyres (Horizontal Scrollable Mini Cards) -->
+      <section class="s3d-sec">
+        <div class="s3d-sec-head">
+          <h3>Wheels &amp; Tyres</h3>
+          <span>{{ selectedWheel().priceAdd === 0 ? 'Included' : '+' + formatINR(selectedWheel().priceAdd) }}</span>
+        </div>
+        <div class="s3d-wheel-strip">
+          @for (wheel of wheels; track wheel.id) {
+            <button
+              type="button"
+              class="s3d-wheel-card"
+              [class.active]="selectedWheel().id === wheel.id"
+              (click)="selectWheel(wheel)"
+            >
+              <svg class="s3d-rim-svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                <circle cx="24" cy="24" r="21" fill="#1e293b" />
+                <circle cx="24" cy="24" r="16" [attr.fill]="wheel.color" [attr.stroke]="wheel.secondaryColor" stroke-width="2" />
+                <path d="M24 8v32M8 24h32M12.7 12.7l22.6 22.6M35.3 12.7L12.7 35.3" [attr.stroke]="wheel.secondaryColor" stroke-width="2.2" stroke-linecap="round" />
+                <circle cx="24" cy="24" r="4.5" fill="#0f172a" stroke="#1c69d4" stroke-width="1.5" />
+              </svg>
+              <strong>{{ wheel.name.replace('Standard ', '').replace('M-Sport ', 'M ').replace('Competition ', '').replace('i-Series ', '') }}</strong>
+              <span class="tabular">{{ wheel.priceAdd === 0 ? 'Included' : '+' + formatINR(wheel.priceAdd) }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- 3. Brake Caliper -->
+      <section class="s3d-sec">
+        <div class="s3d-sec-head">
+          <h3>Brake Caliper</h3>
+          <span>{{ selectedCaliper().name }}</span>
+        </div>
+        <div class="s3d-pill-list">
+          @for (cal of calipers; track cal.name) {
+            <button
+              type="button"
+              class="s3d-cal-pill"
+              [class.active]="selectedCaliper().name === cal.name"
+              (click)="selectCaliper(cal)"
+            >
+              <span class="s3d-cal-dot" [style.background]="cal.hex"></span>
+              {{ cal.name }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- 4. Window Tint -->
+      <section class="s3d-sec">
+        <div class="s3d-sec-head">
+          <h3>Window Tint</h3>
+          <span>{{ tintDisplayLabel() }}</span>
+        </div>
+        <div class="s3d-seg">
+          <button type="button" [class.active]="windowTint() === 'light'" (click)="selectTint('light')">Light</button>
+          <button type="button" [class.active]="windowTint() === 'medium'" (click)="selectTint('medium')">Medium</button>
+          <button type="button" [class.active]="windowTint() === 'dark'" (click)="selectTint('dark')">Dark</button>
+        </div>
+      </section>
+
+      <!-- 5. Interior & Trim -->
+      <section class="s3d-sec s3d-sec-last">
+        <div class="s3d-sec-head">
+          <h3>Interior &amp; Trim</h3>
+          <span>{{ selectedInterior().name }}</span>
+        </div>
+        <div class="s3d-int-row">
+          @for (trim of interiorTrims; track trim.id) {
+            <button
+              type="button"
+              class="s3d-int-swatch"
+              [class.active]="selectedInterior().id === trim.id"
+              (click)="selectInterior(trim)"
+              [title]="trim.name"
+            >
+              <span class="s3d-int-chip" [style.background]="trim.hex"></span>
+              <span>{{ trim.name.split(' ')[0] }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Price Summary Footer -->
+    <div class="s3d-footer">
+      <div class="s3d-sum-row">
+        <span>Base Price</span>
+        <strong class="tabular">{{ formatINR(selectedCar()?.price || 0) }}</strong>
+      </div>
+      <div class="s3d-sum-row">
+        <span>Selected Extras</span>
+        <strong class="tabular">{{ extrasPrice() === 0 ? '₹0' : '+' + formatINR(extrasPrice()) }}</strong>
+      </div>
+      <div class="s3d-sum-total">
+        <span>Estimated Total</span>
+        <strong class="tabular">{{ formatINR(totalPrice()) }}</strong>
+      </div>
+      <div class="s3d-sum-row" style="margin-top: -2px">
+        <span>Booking Token</span>
+        <strong class="tabular" style="color: #1c69d4">{{ formatINR(selectedCar()?.tokenAmount ?? 100000) }}</strong>
+      </div>
+
+      @if (selectedCar(); as car) {
+        @if (settings.enableOnlineBookings()) {
+          <a
+            routerLink="/pre-order"
+            [queryParams]="{
+              carId: car._id,
+              paintColor: selectedPaint().name,
+              wheel: selectedWheel().name,
+              caliper: selectedCaliper().name,
+              tint: tintDisplayLabel()
+            }"
+            class="s3d-cta-dark"
+          >
+            Pre-Order This Build
+          </a>
+        } @else {
+          <button type="button" class="s3d-cta-dark is-disabled" disabled>
+            Online Bookings Paused
+          </button>
+        }
+
+        <div class="s3d-foot-links">
+          @if (settings.enableTestDriveBookings()) {
+            <a routerLink="/test-drive" [queryParams]="{ carId: car._id }">Book Test Drive</a>
+          }
+          <a [routerLink]="['/cars', car._id]">Specs &amp; On-Road Price</a>
+        </div>
+      }
+    </div>
+  </aside>
+</div>

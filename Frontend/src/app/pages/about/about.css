@@ -1,0 +1,55 @@
+.about-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.about-copy {
+  color: var(--text-secondary);
+  margin: 14px 0 22px;
+  line-height: 1.7;
+}
+
+.about-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.about-img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-md);
+}
+
+.pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.pillar-grid .card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pillar-grid .card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.pillar-grid h3 {
+  margin-bottom: 8px;
+  color: #0f172a;
+}
+
+@media (max-width: 860px) {
+  .about-grid,
+  .pillar-grid {
+    grid-template-columns: 1fr;
+  }
+}

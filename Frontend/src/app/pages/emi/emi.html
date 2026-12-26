@@ -1,0 +1,269 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">BMW Financial Services</span>
+    <h1>EMI &amp; Finance Calculator</h1>
+    <p>
+      Tailor your ownership plan with live sliders for ex-showroom price, down payment, tenure, and
+      annual interest rate. Instant Principal vs. Interest visualization included.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container emi-layout">
+    <!-- Controls -->
+    <div class="card card-padded emi-controls">
+      <div class="form-group">
+        <label class="form-label" for="emi-car">Quick Select a BMW Model (Optional)</label>
+        <select
+          id="emi-car"
+          class="form-control"
+          [ngModel]="selectedCarId()"
+          (ngModelChange)="onCarSelect($event)"
+        >
+          <option value="">Custom Ex-Showroom Price</option>
+          @for (car of cars(); track car._id) {
+            <option [value]="car._id">{{ car.modelName }} — {{ formatINR(car.price) }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Ex-Showroom / On-Road Price -->
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="sl-price">
+            {{ appliedCity() ? 'On-Road Price (' + appliedCity() + ')' : 'Vehicle Price' }}
+          </label>
+          <span class="slider-val tabular">{{ formatINR(price()) }}</span>
+        </div>
+        <input
+          id="sl-price"
+          type="range"
+          class="bmw-range"
+          min="4000000"
+          max="40000000"
+          step="100000"
+          [ngModel]="price()"
+          (ngModelChange)="price.set(+$event); selectedCarId.set(''); appliedCity.set('')"
+        />
+        <div class="slider-bounds tabular">
+          <span>₹40 Lakh</span>
+          <span>₹4.00 Cr</span>
+        </div>
+      </div>
+
+      <!-- Down Payment % -->
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="sl-dp">Down Payment ({{ downPaymentPct() }}%)</label>
+          <span class="slider-val tabular">{{ formatINR(downPaymentAmount()) }}</span>
+        </div>
+        <input
+          id="sl-dp"
+          type="range"
+          class="bmw-range"
+          min="10"
+          max="70"
+          step="1"
+          [ngModel]="downPaymentPct()"
+          (ngModelChange)="downPaymentPct.set(+$event)"
+        />
+        <div class="slider-bounds">
+          <span>10%</span>
+          <span>Includes ₹2,00,000 token</span>
+          <span>70%</span>
+        </div>
+      </div>
+
+      <!-- Loan Tenure -->
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="sl-tenure">Loan Tenure</label>
+          <div class="tenure-right">
+            <div class="unit-toggle">
+              <button
+                type="button"
+                [class.active]="tenureUnit() === 'years'"
+                (click)="setTenureUnit('years')"
+              >
+                Years
+              </button>
+              <button
+                type="button"
+                [class.active]="tenureUnit() === 'months'"
+                (click)="setTenureUnit('months')"
+              >
+                Months
+              </button>
+            </div>
+            <span class="slider-val tabular">
+              {{
+                tenureUnit() === 'years'
+                  ? (tenureMonths() / 12) + ' Yrs'
+                  : tenureMonths() + ' Mos'
+              }}
+            </span>
+          </div>
+        </div>
+
+        @if (tenureUnit() === 'years') {
+          <input
+            id="sl-tenure"
+            type="range"
+            class="bmw-range"
+            min="1"
+            max="7"
+            step="1"
+            [ngModel]="tenureDisplayValue"
+            (ngModelChange)="onTenureSlider(+$event)"
+          />
+          <div class="slider-bounds">
+            <span>1 Year (12 mos)</span>
+            <span>7 Years (84 mos)</span>
+          </div>
+        } @else {
+          <input
+            id="sl-tenure"
+            type="range"
+            class="bmw-range"
+            min="12"
+            max="84"
+            step="6"
+            [ngModel]="tenureDisplayValue"
+            (ngModelChange)="onTenureSlider(+$event)"
+          />
+          <div class="slider-bounds">
+            <span>12 Months</span>
+            <span>84 Months</span>
+          </div>
+        }
+      </div>
+
+      <!-- Interest Rate -->
+      <div class="slider-block">
+        <div class="slider-head">
+          <label for="sl-rate">Annual Interest Rate (% p.a.)</label>
+          <span class="slider-val tabular">{{ interestRate().toFixed(1) }}%</span>
+        </div>
+        <input
+          id="sl-rate"
+          type="range"
+          class="bmw-range"
+          min="6"
+          max="15"
+          step="0.1"
+          [ngModel]="interestRate()"
+          (ngModelChange)="interestRate.set(+$event)"
+        />
+        <div class="slider-bounds">
+          <span>6.0%</span>
+          <span>15.0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Summary -->
+    <div class="emi-summary-col">
+      <div class="emi-hero-card">
+        <span class="eyebrow">Estimated Monthly EMI</span>
+        <div class="emi-figure tabular">{{ formatINR(monthlyEmi()) }}<span>/month</span></div>
+        <p class="emi-sub">
+          For {{ tenureMonths() }} months at {{ interestRate().toFixed(1) }}% p.a. fixed reducing
+          balance.
+        </p>
+
+        <!-- Principal vs Interest Bar -->
+        <div class="split-bar-wrap">
+          <div class="split-bar">
+            <div class="bar-principal" [style.width.%]="principalPercent()"></div>
+            <div class="bar-interest" [style.width.%]="interestPercent()"></div>
+          </div>
+          <div class="split-legend">
+            <div>
+              <span class="dot dot-p"></span>
+              <span>Principal ({{ principalPercent() }}%)</span>
+            </div>
+            <div>
+              <span class="dot dot-i"></span>
+              <span>Interest ({{ interestPercent() }}%)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-padded breakdown-card">
+        <h3>Loan Breakdown</h3>
+        <div class="bd-row">
+          <span>Ex-Showroom Price</span>
+          <strong class="tabular">{{ formatINR(price()) }}</strong>
+        </div>
+        <div class="bd-row">
+          <span>Down Payment ({{ downPaymentPct() }}%)</span>
+          <strong class="tabular">&minus; {{ formatINR(downPaymentAmount()) }}</strong>
+        </div>
+        <div class="bd-row">
+          <span>Loan Principal Amount</span>
+          <strong class="tabular">{{ formatINR(principal()) }}</strong>
+        </div>
+        <div class="bd-row">
+          <span>Total Interest Payable</span>
+          <strong class="tabular interest-txt">{{ formatINR(totalInterest()) }}</strong>
+        </div>
+        <div class="bd-row bd-total">
+          <span>Total Loan Payable</span>
+          <strong class="tabular">{{ formatINR(totalPayable()) }}</strong>
+        </div>
+        <div class="bd-row">
+          <span class="text-muted">Total Cost incl. Down Payment</span>
+          <span class="tabular text-muted fw-600">{{ formatINR(totalOwnershipOutlay()) }}</span>
+        </div>
+
+        <div class="bd-cta">
+          @if (settings.enableOnlineBookings()) {
+            <a
+              routerLink="/pre-order"
+              [queryParams]="selectedCarId() ? { carId: selectedCarId() } : null"
+              class="btn btn-primary btn-block"
+            >
+              Proceed to Pre-Order (₹2,00,000 Token)
+            </a>
+          } @else {
+            <button type="button" class="btn btn-block btn-paused" disabled>
+              Online Bookings <span class="paused-tag">Paused</span>
+            </button>
+          }
+          @if (settings.enableTestDriveBookings()) {
+            <a
+              routerLink="/test-drive"
+              [queryParams]="selectedCarId() ? { carId: selectedCarId() } : null"
+              class="btn btn-outline btn-block"
+            >
+              Book a Private Test Drive
+            </a>
+          } @else {
+            <button type="button" class="btn btn-block btn-paused" disabled>
+              Test Drive <span class="paused-tag">Paused</span>
+            </button>
+          }
+        </div>
+        <p class="form-hint" style="margin-top: 12px">
+          Figures are indicative estimates excluding road tax, registration, and insurance.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Embedded City-Wise On-Road Price Calculator -->
+  <div class="container" style="margin-top: 32px">
+    <app-on-road-calculator
+      [exShowroomPrice]="selectedCar()?.price || price()"
+      [fuelType]="selectedCar()?.fuelType || 'Petrol'"
+      [category]="selectedCar()?.category || 'Sedan'"
+      [carId]="selectedCarId()"
+      [carName]="selectedCar()?.modelName || ''"
+      [showEmiLink]="false"
+      [showApplyButton]="true"
+      (applyOnRoad)="onApplyOnRoad($event)"
+    />
+  </div>
+</div>

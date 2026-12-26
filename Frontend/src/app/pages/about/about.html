@@ -1,0 +1,52 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Our Heritage</span>
+    <h1>About BMW Motors</h1>
+    <p>
+      Over a century of precision German engineering, electrified innovation, and bespoke digital
+      dealership experiences.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container">
+    <div class="card card-padded about-grid">
+      <div>
+        <h2>Sheer Driving Pleasure, Digitalized</h2>
+        <p class="about-copy">
+          BMW Motors brings together our complete showroom lineup — executive sedans, X-Series SUVs,
+          track-bred M Performance icons, zero-emission i-Series electric vehicles, and the flagship
+          XM Hybrid — inside one unified ownership portal shared seamlessly across our dealership
+          operations.
+        </p>
+        <div class="about-actions">
+          <a routerLink="/fleet" class="btn btn-primary">Explore Fleet</a>
+          @if (settings.enableTestDriveBookings()) {
+            <a routerLink="/test-drive" class="btn btn-outline">Schedule VIP Test Drive</a>
+          } @else {
+            <button type="button" class="btn btn-paused" disabled>
+              VIP Test Drive <span class="paused-tag">Paused</span>
+            </button>
+          }
+        </div>
+      </div>
+      <img src="/images/bmwm8competitioncoupe.jpg" alt="BMW M8 Competition Coupe" class="about-img" />
+    </div>
+
+    <div class="pillar-grid">
+      <div class="card card-padded">
+        <h3>M Motorsport Pedigree</h3>
+        <p class="text-sm text-muted">High-revving inline-six and V8 TwinPower Turbo architecture honed on the Nürburgring.</p>
+      </div>
+      <div class="card card-padded">
+        <h3>i-Series Electrification</h3>
+        <p class="text-sm text-muted">All-electric xDrive performance delivering silent torque and fast-charging confidence.</p>
+      </div>
+      <div class="card card-padded">
+        <h3>BMW Care Ownership</h3>
+        <p class="text-sm text-muted">Certified workshops, genuine parts, transparent EMI finance, and 24×7 roadside support.</p>
+      </div>
+    </div>
+  </div>
+</div>

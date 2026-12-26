@@ -1,0 +1,156 @@
+@if (loading()) {
+  <div class="page-shell">
+    <div class="container card loading-state">
+      <div class="spinner"></div>
+      <p>Loading BMW showroom telemetry…</p>
+    </div>
+  </div>
+} @else if (error() || !car()) {
+  <div class="page-shell">
+    <div class="container card empty-state">
+      <h2>{{ error() || 'Vehicle not found' }}</h2>
+      <a routerLink="/fleet" class="btn btn-primary" style="margin-top: 16px">Back to Fleet</a>
+    </div>
+  </div>
+} @else {
+  @if (car(); as c) {
+    <section class="page-hero">
+      <div class="container details-hero-row">
+        <div>
+          <a routerLink="/fleet" class="back-link">&larr; Back to Full Fleet</a>
+          <div class="hero-badges">
+            <span class="badge" [class]="getCategoryBadgeClass(c.category)">{{ getCategoryDisplay(c.category) }}</span>
+            <span class="badge badge-dark">{{ c.series }}</span>
+            @if (c.model3dUrl?.trim()) {
+              <a routerLink="/3d-studio" [queryParams]="{ carId: c._id }" class="badge-3d-link">3D View</a>
+            }
+            @if (isOutOfStock(c)) {
+              <span class="stock-out-badge">Out of Stock</span>
+            } @else if (c.stock === 1) {
+              <span class="stock-low-pulse">Only 1 Left</span>
+            } @else {
+              <span class="status-pill" [class]="getStatusClass(c.stockStatus || 'Available')">
+                {{ c.stock }} in stock
+              </span>
+            }
+          </div>
+          <h1>{{ c.modelName }}</h1>
+          <p>{{ c.engine || 'Precision BMW engineering built for sheer driving pleasure.' }}</p>
+        </div>
+
+        <div class="details-hero-actions">
+          <a routerLink="/3d-studio" [queryParams]="{ carId: c._id }" class="btn btn-primary btn-lg">
+            Open in 3D Studio &rarr;
+          </a>
+          @if (isOutOfStock(c)) {
+            <button type="button" class="btn btn-lg btn-paused" disabled>Out of Stock</button>
+          } @else if (!settings.enableOnlineBookings()) {
+            <button type="button" class="btn btn-lg btn-paused" disabled>
+              Pre-Order <span class="paused-tag">Paused</span>
+            </button>
+          } @else {
+            <a routerLink="/pre-order" [queryParams]="{ carId: c._id }" class="btn btn-outline btn-lg">
+              Pre-Order
+            </a>
+          }
+          @if (settings.enableTestDriveBookings()) {
+            <a routerLink="/test-drive" [queryParams]="{ carId: c._id }" class="btn btn-dark btn-lg">
+              VIP Test Drive
+            </a>
+          } @else {
+            <button type="button" class="btn btn-lg btn-paused" disabled>
+              Test Drive <span class="paused-tag">Paused</span>
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="page-shell">
+      <div class="container details-stack">
+        <!-- Unfiltered Studio Photo + Reusable City-Wise On-Road Price Calculator -->
+        <div class="details-photo-card">
+          <div class="photo-m-stripe"></div>
+          <img
+            [src]="resolveCarImage(c.imageUrl)"
+            [alt]="c.modelName"
+            class="details-img"
+            (error)="onCarImgError($event)"
+          />
+          <div class="photo-foot">
+            <div style="display: flex; gap: 26px; flex-wrap: wrap; align-items: baseline">
+              <div>
+                <span class="photo-lbl">Ex-Showroom Price</span>
+                <strong class="photo-price tabular">{{ formatINR(c.price) }}</strong>
+              </div>
+              <div>
+                <span class="photo-lbl">Booking Token</span>
+                <strong class="tabular" style="font-size: 1.05rem; color: #1c69d4">{{ formatINR(c.tokenAmount ?? 100000) }}</strong>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+              <button
+                type="button"
+                class="btn-sound"
+                [class.playing]="sound.isPlaying() && sound.activeKey() === 'details-' + c._id"
+                (click)="toggleSound(c)"
+                [title]="getSoundInfo(c).label"
+              >
+                @if (sound.isPlaying() && sound.activeKey() === 'details-' + c._id) {
+                  <span class="eq-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                  Stop Audio
+                } @else {
+                  &#9654; {{ getSoundInfo(c).buttonLabel }}
+                }
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="addToCompare(c)">Compare</button>
+              <a routerLink="/3d-studio" [queryParams]="{ carId: c._id }" class="btn btn-outline btn-sm">
+                Customize Paint &amp; Wheels in 3D
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <app-on-road-calculator
+          [exShowroomPrice]="c.price"
+          [fuelType]="c.fuelType"
+          [category]="c.category"
+          [carId]="c._id"
+          [carName]="c.modelName"
+          [showEmiLink]="true"
+        />
+
+        <!-- Full Technical Specifications -->
+        <section class="card card-padded">
+          <span class="eyebrow">Technical Telemetry</span>
+          <h2 style="margin-bottom: 18px">Full Vehicle Specifications</h2>
+
+          <div class="specs-grid">
+            <div class="spec-tile"><span>Base Ex-Showroom</span><strong class="tabular">{{ formatINR(c.price) }}</strong></div>
+            <div class="spec-tile"><span>Booking Token</span><strong class="tabular">{{ formatINR(c.tokenAmount ?? 100000) }}</strong></div>
+            <div class="spec-tile"><span>Power Output</span><strong class="mono">{{ c.power || '—' }}</strong></div>
+            <div class="spec-tile"><span>Peak Torque</span><strong class="mono">{{ c.torque || '—' }}</strong></div>
+            <div class="spec-tile"><span>0–100 km/h</span><strong class="mono">{{ c.acceleration || '—' }}</strong></div>
+            <div class="spec-tile"><span>Top Speed</span><strong class="mono">{{ c.topSpeed || '—' }}</strong></div>
+            <div class="spec-tile"><span>Engine / Drive</span><strong>{{ c.engine || '—' }}</strong></div>
+            <div class="spec-tile"><span>Fuel / Energy</span><strong>{{ c.fuelType }}</strong></div>
+            <div class="spec-tile"><span>Transmission</span><strong>{{ c.transmission }}</strong></div>
+            <div class="spec-tile"><span>Seating Capacity</span><strong class="tabular">{{ c.seats || 5 }} Seats</strong></div>
+            <div class="spec-tile"><span>Warranty</span><strong>{{ c.warranty || '3 Years / Unlimited km' }}</strong></div>
+          </div>
+
+          @if (c.features?.length) {
+            <div style="margin-top: 22px">
+              <span class="eyebrow" style="margin-bottom: 10px">Key Highlights &amp; Equipment</span>
+              <div class="feat-list">
+                @for (feat of c.features; track feat) {
+                  <span class="badge badge-blue">{{ feat }}</span>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  }
+}

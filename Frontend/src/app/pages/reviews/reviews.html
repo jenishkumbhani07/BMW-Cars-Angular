@@ -1,0 +1,77 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Owner Voices</span>
+    <h1>Customer Reviews &amp; Ratings</h1>
+    <p>Average Rating: <strong>{{ avgRating() }} / 5.0</strong> across {{ approvedReviews().length }} verified BMW reviews.</p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container rev-layout">
+    <div>
+      @if (loading()) {
+        <div class="card loading-state"><div class="spinner"></div><p>Loading owner reviews…</p></div>
+      } @else {
+        <div class="rev-grid">
+          @for (r of approvedReviews(); track r._id) {
+            <article class="card card-padded rev-card">
+              <div class="rev-head">
+                <div>
+                  <strong>{{ r.userName }}</strong>
+                  <div class="text-sm text-muted">{{ r.carModel }}</div>
+                </div>
+                <span class="stars">{{ stars(r.rating) }}</span>
+              </div>
+              <p class="rev-text">{{ r.reviewText }}</p>
+              <span class="text-sm text-muted">{{ r.date | date: 'mediumDate' }}</span>
+            </article>
+          } @empty {
+            <div class="card empty-state"><p>No reviews yet. Be the first to share yours!</p></div>
+          }
+        </div>
+      }
+    </div>
+
+    <form class="card card-padded" (ngSubmit)="submit()">
+      <h3 style="margin-bottom: 14px">Write a Review</h3>
+      @if (feedback(); as fb) {
+        <div class="alert" [class]="fb.type === 'success' ? 'alert-success' : 'alert-error'" style="margin-bottom: 14px">
+          {{ fb.text }}
+        </div>
+      }
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label">Your Name *</label>
+        <input class="form-control" name="userName" [(ngModel)]="userName" required />
+      </div>
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label">Email</label>
+        <input class="form-control" type="email" name="userEmail" [(ngModel)]="userEmail" />
+      </div>
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label">BMW Model *</label>
+        <select class="form-control" name="carModel" [(ngModel)]="carModel">
+          @for (c of cars(); track c._id) {
+            <option [value]="c.modelName">{{ c.modelName }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label">Rating</label>
+        <select class="form-control" name="rating" [(ngModel)]="rating">
+          <option [ngValue]="5">5 Stars — Exceptional</option>
+          <option [ngValue]="4">4 Stars — Great</option>
+          <option [ngValue]="3">3 Stars — Good</option>
+          <option [ngValue]="2">2 Stars — Fair</option>
+          <option [ngValue]="1">1 Star — Needs Work</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom: 16px">
+        <label class="form-label">Your Review *</label>
+        <textarea class="form-control" name="reviewText" [(ngModel)]="reviewText" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" [disabled]="submitting()">
+        {{ submitting() ? 'Publishing…' : 'Submit Review' }}
+      </button>
+    </form>
+  </div>
+</div>

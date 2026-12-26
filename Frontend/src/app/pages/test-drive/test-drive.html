@@ -1,0 +1,199 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Private Driving Experience</span>
+    <h1>Book a BMW Test Drive</h1>
+    <p>
+      Saved straight to the live MongoDB TestDrives collection shared with the React showroom on
+      port 5000.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container">
+    @if (confirmation(); as booking) {
+      <div class="card confirm-card">
+        <div class="confirm-icon">&#10003;</div>
+        <span class="eyebrow eyebrow-dark">Test Drive Pass Issued</span>
+        <h2>Your Test Drive Is Scheduled!</h2>
+        <p class="text-muted">
+          Pass ID: <strong class="mono">{{ booking.passId }}</strong> &middot;
+          <strong>{{ booking.carName }}</strong> at <strong>{{ booking.dealership }}</strong>.
+        </p>
+
+        <div class="confirm-summary">
+          <div>
+            <span>Status</span>
+            <span class="status-pill status-pending">{{ booking.status }}</span>
+          </div>
+          <div>
+            <span>Driver</span>
+            <strong>{{ booking.driverName }}</strong>
+          </div>
+          <div>
+            <span>Date &amp; Slot</span>
+            <strong>{{ booking.date }} &middot; {{ booking.timeSlot }}</strong>
+          </div>
+          <div>
+            <span>Drive Mode</span>
+            <strong>{{ booking.driveMode || 'Dynamic Highway & City' }}</strong>
+          </div>
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-primary" [disabled]="downloadingPdf()" (click)="downloadPass(booking)">
+            {{ downloadingPdf() ? 'Generating PDF…' : 'Download PDF Receipt' }}
+          </button>
+          <a routerLink="/tracker" class="btn btn-outline">View in My Tracker</a>
+          <button type="button" class="btn btn-outline" (click)="bookAnother()">Book Another</button>
+          <a routerLink="/fleet" class="btn btn-ghost">Back to Fleet</a>
+        </div>
+      </div>
+    } @else {
+      <div class="booking-layout">
+        <aside class="card preview-card">
+          @if (selectedCar(); as car) {
+            <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" class="preview-img" (error)="onCarImgError($event)" />
+            <div class="preview-body">
+              <div class="car-card-meta">
+                <span class="badge" [class]="getCategoryBadgeClass(car.category)">
+                  {{ getCategoryDisplay(car.category) }}
+                </span>
+                <span class="badge badge-blue">{{ car.power || '—' }}</span>
+              </div>
+              <h3>{{ car.modelName }}</h3>
+              <div class="preview-price tabular">{{ formatINR(car.price) }}</div>
+              <p class="text-sm text-muted">{{ car.engine || (car.features?.join(' · ') || '') }}</p>
+              <div class="preview-specs">
+                <div><span>Fuel</span><strong>{{ car.fuelType }}</strong></div>
+                <div><span>Torque</span><strong>{{ car.torque || '—' }}</strong></div>
+                <div><span>Top Speed</span><strong>{{ car.topSpeed || '—' }}</strong></div>
+              </div>
+            </div>
+          } @else {
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>Loading model preview…</p>
+            </div>
+          }
+        </aside>
+
+        <form class="card card-padded" (ngSubmit)="submit()">
+          <h2 style="margin-bottom: 6px">Schedule Your Session</h2>
+          <p class="text-muted text-sm" style="margin-bottom: 20px">
+            Appointments post directly to <code>POST /api/test-drives</code>.
+          </p>
+
+          @if (!settings.enableTestDriveBookings()) {
+            <div class="paused-banner" role="alert">
+              <div class="paused-banner-copy">
+                <strong>Test Drive Bookings Paused</strong>
+                <span>Test Drive bookings are temporarily paused by the showroom.</span>
+              </div>
+              <a routerLink="/contact" class="btn btn-outline btn-sm">Contact Concierge</a>
+            </div>
+          }
+
+          @if (!auth.isLoggedIn()) {
+            <div class="alert alert-info" style="margin-bottom: 18px">
+              <span>Sign in to view your pass history under <strong>My Tracker</strong>.</span>
+              <a routerLink="/login" [queryParams]="{ returnUrl: carId() ? '/test-drive?carId=' + carId() : '/test-drive' }" class="btn btn-primary btn-sm">Sign In</a>
+            </div>
+          }
+
+          @if (error()) {
+            <div class="alert alert-error" style="margin-bottom: 18px">{{ error() }}</div>
+          }
+
+          <fieldset class="form-fieldset" [disabled]="!settings.enableTestDriveBookings()">
+          <div class="form-grid">
+            <div class="form-group full">
+              <label class="form-label" for="td-car">Select BMW Model *</label>
+              <select
+                id="td-car"
+                name="carId"
+                class="form-control"
+                [ngModel]="carId()"
+                (ngModelChange)="carId.set($event)"
+                required
+              >
+                @for (car of cars(); track car._id) {
+                  <option [value]="car._id">{{ car.modelName }} — {{ formatINR(car.price) }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="td-name">Driver Full Name *</label>
+              <input id="td-name" name="driverName" type="text" class="form-control" [(ngModel)]="driverName" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="td-phone">Phone Number *</label>
+              <input id="td-phone" name="driverPhone" type="tel" class="form-control" [(ngModel)]="driverPhone" required />
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="td-email">Email Address *</label>
+              <input id="td-email" name="driverEmail" type="email" class="form-control" [(ngModel)]="driverEmail" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="td-date">Preferred Date *</label>
+              <input id="td-date" name="date" type="date" class="form-control" [min]="minDate" [(ngModel)]="date" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="td-slot">Time Slot *</label>
+              <select id="td-slot" name="timeSlot" class="form-control" [(ngModel)]="timeSlot" required>
+                @for (slot of timeSlots; track slot) {
+                  <option [value]="slot">{{ slot }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="td-hub">Dealership / Hub *</label>
+              <select id="td-hub" name="dealership" class="form-control" [(ngModel)]="dealership" required>
+                @for (h of hubs; track h) {
+                  <option [value]="h">{{ h }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="td-mode">Preferred Drive Mode</label>
+              <select id="td-mode" name="driveMode" class="form-control" [(ngModel)]="driveMode">
+                @for (m of driveModes; track m) {
+                  <option [value]="m">{{ m }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group full">
+              <label class="form-label" for="td-notes">Special Requests (Optional)</label>
+              <textarea id="td-notes" name="specialRequests" class="form-control" [(ngModel)]="specialRequests" placeholder="Any route or trim preference…"></textarea>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-primary btn-lg btn-block"
+            [class.btn-paused]="!settings.enableTestDriveBookings()"
+            style="margin-top: 24px"
+            [disabled]="submitting() || !settings.enableTestDriveBookings()"
+          >
+            {{
+              !settings.enableTestDriveBookings()
+                ? 'Test Drive Bookings Paused'
+                : submitting()
+                  ? 'Scheduling Pass…'
+                  : 'Confirm Test Drive Request'
+            }}
+          </button>
+          </fieldset>
+        </form>
+      </div>
+    }
+  </div>
+</div>

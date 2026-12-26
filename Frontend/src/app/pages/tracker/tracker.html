@@ -1,0 +1,278 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Owner Portal</span>
+    <h1>My Tracker &amp; Profile</h1>
+    <p>
+      Synced directly with your live MongoDB bookings and test drive passes on port 5000.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container tracker-layout">
+    <aside class="tracker-aside">
+      <div class="card card-padded">
+        <div class="profile-head">
+          <div class="avatar">{{ (auth.currentUser()?.name || 'U')[0].toUpperCase() }}</div>
+          <div>
+            <h3>{{ auth.currentUser()?.name }}</h3>
+            <span class="text-sm text-muted">{{ auth.currentUser()?.email }}</span>
+            <div style="margin-top: 6px">
+              <span class="badge badge-blue">{{ auth.isAdmin() ? 'Administrator' : 'BMW Customer' }}</span>
+            </div>
+          </div>
+        </div>
+
+        @if (profileMsg(); as pm) {
+          <div class="alert" [class]="pm.type === 'success' ? 'alert-success' : 'alert-error'" style="margin-top: 12px">{{ pm.text }}</div>
+        }
+
+        @if (!editingProfile) {
+          <div class="profile-details">
+            <div>
+              <span>Phone</span>
+              <strong>{{ auth.currentUser()?.phone || 'Not provided' }}</strong>
+            </div>
+            <div>
+              <span>Pre-Orders</span>
+              <strong class="tabular">{{ bookings().length }}</strong>
+            </div>
+            <div>
+              <span>Test Drives</span>
+              <strong class="tabular">{{ testDrives().length }}</strong>
+            </div>
+            <div>
+              <span>Workshop Services</span>
+              <strong class="tabular">{{ services().length }}</strong>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm btn-block"
+            style="margin-top: 14px"
+            (click)="editingProfile = true"
+          >
+            Edit Profile
+          </button>
+        } @else {
+          <form (ngSubmit)="saveProfile()" class="profile-edit">
+            <div class="form-group">
+              <label class="form-label">Name</label>
+              <input class="form-control" name="pName" [(ngModel)]="profileName" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Phone</label>
+              <input class="form-control" name="pPhone" [(ngModel)]="profilePhone" />
+            </div>
+            <div class="edit-btns">
+              <button type="submit" class="btn btn-primary btn-sm">Save</button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="editingProfile = false">Cancel</button>
+            </div>
+          </form>
+        }
+      </div>
+
+      <div class="card card-padded">
+        <h4>Track by Booking ID</h4>
+        <p class="text-sm text-muted" style="margin: 6px 0 12px">
+          Check any live booking reference from React or Angular (e.g. <code>BMW-130084</code>).
+        </p>
+        <div class="lookup-row">
+          <input
+            type="text"
+            class="form-control mono"
+            placeholder="BMW-130084"
+            [(ngModel)]="lookupRef"
+            (keyup.enter)="lookupOrder()"
+          />
+          <button type="button" class="btn btn-dark btn-sm" (click)="lookupOrder()">Find</button>
+        </div>
+        @if (lookupError()) {
+          <div class="alert alert-error" style="margin-top: 12px">{{ lookupError() }}</div>
+        }
+        @if (lookupResult(); as res) {
+          <div class="lookup-result">
+            <div class="lookup-head">
+              <strong class="mono">{{ res.bookingId }}</strong>
+              <span class="status-pill" [class]="getStatusClass(res.status)">{{ res.status }}</span>
+            </div>
+            <div><strong>{{ res.carName }}</strong></div>
+            <div class="text-sm text-muted">{{ res.dealership }}</div>
+          </div>
+        }
+      </div>
+    </aside>
+
+    <div class="tracker-main">
+      @if (error()) {
+        <div class="alert alert-error">{{ error() }}</div>
+      }
+
+      @if (loading()) {
+        <div class="card loading-state">
+          <div class="spinner"></div>
+          <p>Loading your live BMW bookings…</p>
+        </div>
+      } @else {
+        <section>
+          <div class="block-head">
+            <h2>My Pre-Orders ({{ bookings().length }})</h2>
+            <a routerLink="/pre-order" class="btn btn-primary btn-sm">+ New Pre-Order</a>
+          </div>
+
+          @if (bookings().length === 0) {
+            <div class="card empty-state">
+              <p>You have not placed any bookings yet.</p>
+              <a routerLink="/fleet" class="btn btn-outline btn-sm" style="margin-top: 12px">Explore Fleet</a>
+            </div>
+          } @else {
+            <div class="orders-stack">
+              @for (order of bookings(); track order._id) {
+                <article class="card order-card">
+                  <div class="order-top">
+                    <div>
+                      <span class="ref-chip mono">{{ order.bookingId }}</span>
+                      <h3>{{ order.carName }}</h3>
+                      <p class="text-sm text-muted">
+                        {{ order.dealership }} &middot; {{ order.paymentOption || ('Token Booking (' + formatINR(order.tokenAmount ?? 100000) + ')') }}
+                        @if (order.paintColor) { &middot; {{ order.paintColor }} }
+                      </p>
+                    </div>
+                    <div class="order-right">
+                      <span class="status-pill" [class]="getStatusClass(order.status)">{{ order.status }}</span>
+                      <div class="tabular text-sm fw-600" style="margin-top: 6px">
+                        {{ order.price }}
+                      </div>
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        style="margin-top: 8px"
+                        [disabled]="busyPdfId() === order._id"
+                        (click)="downloadBookingPdf(order)"
+                      >
+                        {{ busyPdfId() === order._id ? 'Generating…' : 'Download PDF Receipt' }}
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (order.status !== 'Cancelled' && order.status !== 'Rejected') {
+                    <div class="stepper">
+                      @for (step of steps; track step; let idx = $index) {
+                        <div class="step" [class.done]="idx <= getStepIndex(order.status)" [class.current]="idx === getStepIndex(order.status)">
+                          <span class="step-dot">{{ idx <= getStepIndex(order.status) ? '✓' : idx + 1 }}</span>
+                          <span class="step-label">{{ step }}</span>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="alert alert-error" style="margin-top: 14px">
+                      This booking has been {{ order.status.toLowerCase() }} and finalized.
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <section style="margin-top: 36px">
+          <div class="block-head">
+            <h2>My Test Drives ({{ testDrives().length }})</h2>
+            <a routerLink="/test-drive" class="btn btn-outline btn-sm">+ Book Test Drive</a>
+          </div>
+
+          @if (testDrives().length === 0) {
+            <div class="card empty-state">
+              <p>No test drive appointments scheduled yet.</p>
+              <a routerLink="/test-drive" class="btn btn-outline btn-sm" style="margin-top: 12px">Schedule One</a>
+            </div>
+          } @else {
+            <div class="card table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Pass ID</th>
+                    <th>BMW Model</th>
+                    <th>Dealership</th>
+                    <th>Date &amp; Slot</th>
+                    <th>Status</th>
+                    <th>Pass</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (td of testDrives(); track td._id) {
+                    <tr>
+                      <td><strong class="mono">{{ td.passId }}</strong></td>
+                      <td><strong>{{ td.carName }}</strong></td>
+                      <td>{{ td.dealership }}</td>
+                      <td class="tabular">{{ td.date }} &middot; {{ td.timeSlot }}</td>
+                      <td>
+                        <span class="status-pill" [class]="getStatusClass(td.status)">{{ td.status }}</span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          class="btn btn-outline btn-sm"
+                          [disabled]="busyPdfId() === td._id"
+                          (click)="downloadTestDrivePdf(td)"
+                        >
+                          {{ busyPdfId() === td._id ? 'PDF…' : 'PDF Receipt' }}
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <section style="margin-top: 36px">
+          <div class="block-head">
+            <h2>My Workshop / Service Bookings ({{ services().length }})</h2>
+            <a routerLink="/services" class="btn btn-outline btn-sm">+ Book Service</a>
+          </div>
+
+          @if (services().length === 0) {
+            <div class="card empty-state">
+              <p>No workshop service bookings found.</p>
+              <a routerLink="/services" class="btn btn-outline btn-sm" style="margin-top: 12px">Schedule Workshop Care</a>
+            </div>
+          } @else {
+            <div class="card table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Vehicle &amp; Package</th>
+                    <th>Service Center</th>
+                    <th>Date &amp; Slot</th>
+                    <th>Est. Cost</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (srv of services(); track srv._id) {
+                    <tr>
+                      <td><strong class="mono">{{ srv.ticketId }}</strong></td>
+                      <td>
+                        <div><strong>{{ srv.carModel }}</strong></div>
+                        <div class="text-sm text-muted">{{ srv.servicePackage }}</div>
+                      </td>
+                      <td>{{ srv.serviceCenter }}</td>
+                      <td class="tabular">{{ srv.preferredDate }} &middot; {{ srv.preferredTime }}</td>
+                      <td class="tabular">{{ srv.estimatedCost }}</td>
+                      <td>
+                        <span class="status-pill" [class]="getStatusClass(srv.status)">{{ srv.status }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,119 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">BMW Care &amp; Workshop</span>
+    <h1>Certified Service &amp; Maintenance</h1>
+    <p>
+      Schedule genuine BMW workshop maintenance, EV battery health checks, or M Performance brake
+      kits — saved directly to the shared MongoDB service queue.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container">
+    <div class="pkg-grid">
+      @for (pkg of packages; track pkg.name) {
+        <button
+          type="button"
+          class="card pkg-card"
+          [class.active]="servicePackage === pkg.name"
+          (click)="pickPackage(pkg.name, pkg.cost)"
+        >
+          <div class="pkg-top">
+            <span class="badge badge-blue">BMW Care</span>
+            <strong class="tabular">{{ pkg.cost }}</strong>
+          </div>
+          <h3>{{ pkg.name }}</h3>
+          <p class="text-sm text-muted">{{ pkg.description }}</p>
+        </button>
+      }
+    </div>
+
+    @if (confirmation(); as c) {
+      <div class="card card-padded confirm-box">
+        <span class="eyebrow eyebrow-dark">Workshop Ticket Issued</span>
+        <h2>{{ c.ticketId }} Confirmed!</h2>
+        <p class="text-muted">
+          {{ c.carModel }} &middot; {{ c.servicePackage }} ({{ c.estimatedCost }}) on
+          <strong>{{ c.preferredDate }} at {{ c.preferredTime }}</strong> at {{ c.serviceCenter }}.
+        </p>
+        <button type="button" class="btn btn-primary" (click)="confirmation.set(null)">
+          Schedule Another Service
+        </button>
+      </div>
+    } @else {
+      <form class="card card-padded" style="margin-top: 28px" (ngSubmit)="submit()">
+        <h2 style="margin-bottom: 18px">Book Workshop Appointment</h2>
+        @if (error()) {
+          <div class="alert alert-error" style="margin-bottom: 16px">{{ error() }}</div>
+        }
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">BMW Model *</label>
+            <input class="form-control" name="carModel" [(ngModel)]="carModel" list="bmwModelsList" required />
+            <datalist id="bmwModelsList">
+              @for (c of cars(); track c._id) {
+                <option [value]="c.modelName"></option>
+              }
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Registration Number</label>
+            <input class="form-control" name="regNumber" [(ngModel)]="regNumber" placeholder="e.g. MH 01 BMW 0007" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Service Package *</label>
+            <select class="form-control" name="servicePackage" [(ngModel)]="servicePackage" (change)="onPackageChange()">
+              @for (pkg of packages; track pkg.name) {
+                <option [value]="pkg.name">{{ pkg.name }} ({{ pkg.cost }})</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Service Center *</label>
+            <select class="form-control" name="serviceCenter" [(ngModel)]="serviceCenter">
+              @for (h of hubs; track h) {
+                <option [value]="h">{{ h }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Preferred Date *</label>
+            <input class="form-control" type="date" name="preferredDate" [min]="minDate" [(ngModel)]="preferredDate" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Preferred Time *</label>
+            <select class="form-control" name="preferredTime" [(ngModel)]="preferredTime">
+              @for (t of timeSlots; track t) {
+                <option [value]="t">{{ t }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Customer Name *</label>
+            <input class="form-control" name="customerName" [(ngModel)]="customerName" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email *</label>
+            <input class="form-control" type="email" name="email" [(ngModel)]="email" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone *</label>
+            <input class="form-control" type="tel" name="phone" [(ngModel)]="phone" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Current Odometer (km)</label>
+            <input class="form-control" name="odometer" [(ngModel)]="odometer" placeholder="e.g. 12,400 km" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" name="notes" [(ngModel)]="notes"></textarea>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="margin-top: 20px" [disabled]="submitting()">
+          {{ submitting() ? 'Booking Service…' : 'Confirm Service Appointment' }}
+        </button>
+      </form>
+    }
+  </div>
+</div>

@@ -1,0 +1,61 @@
+<footer class="footer">
+  <div class="m-stripe"></div>
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <div class="f-logo">
+        <span class="f-bmw">BMW</span>
+        <span class="f-sub">MOTORS</span>
+      </div>
+      <p class="f-desc">
+        Precision German engineering meets effortless digital ownership. Browse models, compare specs,
+        calculate finance, reserve your build, and track every milestone in real time.
+      </p>
+    </div>
+
+    <div>
+      <h4>Explore</h4>
+      <ul>
+        <li><a routerLink="/fleet">All Models</a></li>
+        <li><a routerLink="/fleet" [queryParams]="{ category: 'Sedan' }">Luxury Sedans</a></li>
+        <li><a routerLink="/fleet" [queryParams]="{ category: 'SUV' }">X-Series SUVs</a></li>
+        <li><a routerLink="/fleet" [queryParams]="{ category: 'M Performance' }">M Performance</a></li>
+        <li><a routerLink="/fleet" [queryParams]="{ category: 'Electric' }">i-Series Electric</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4>Ownership Tools</h4>
+      <ul>
+        <li><a routerLink="/compare">Compare Models</a></li>
+        <li><a routerLink="/emi">EMI &amp; Finance Calculator</a></li>
+        <li><a routerLink="/test-drive">Book a Test Drive</a></li>
+        <li><a routerLink="/pre-order">Pre-Order Reservation</a></li>
+        <li><a routerLink="/tracker">My Order Tracker</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4>Flagship Hubs</h4>
+      <ul class="hub-list">
+        <li>Mumbai — Worli Sea Face</li>
+        <li>Delhi — Gurugram CyberHub</li>
+        <li>Bengaluru — Lavelle Road</li>
+        <li>Hyderabad — Jubilee Hills</li>
+        <li>Concierge: concierge&#64;bmw-motors.com</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <div class="container bottom-inner">
+      <span>&copy; {{ year }} BMW Motors Management System. All rights reserved.</span>
+      <span class="bottom-links">
+        <a routerLink="/login">Customer Sign In</a>
+        @if (auth.isAdmin()) {
+          <span>&middot;</span>
+          <a routerLink="/admin">Admin Panel</a>
+        }
+      </span>
+    </div>
+  </div>
+</footer>

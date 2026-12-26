@@ -1,0 +1,200 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Model Intelligence</span>
+    <h1>Compare BMW Models Side by Side</h1>
+    <p>
+      Select 2 or 3 live BMW models to compare ex-showroom pricing, fuel architecture, transmission,
+      engine, power, torque, acceleration, and availability.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container">
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading BMW specifications…</p>
+      </div>
+    } @else {
+      <div class="slot-grid">
+        @for (slot of [0, 1, 2]; track slot) {
+          <div class="card slot-card">
+            <div class="slot-header">
+              <span class="eyebrow eyebrow-dark" style="margin: 0">Model {{ slot + 1 }}</span>
+              @if (slotIds()[slot]) {
+                <button type="button" class="clear-btn" (click)="clearSlot(slot)">Remove</button>
+              }
+            </div>
+            <select
+              class="form-control"
+              [ngModel]="slotIds()[slot]"
+              (ngModelChange)="onSlotChange(slot, $event)"
+            >
+              <option value="">— Select BMW Model —</option>
+              @for (car of allCars(); track car._id) {
+                <option [value]="car._id" [disabled]="!isAvailable(car._id, slot)">
+                  {{ car.modelName }} ({{ formatINR(car.price) }})
+                </option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      @if (selectedCars().length < 2) {
+        <div class="card empty-state" style="margin-top: 24px">
+          <h3>Select at least 2 BMW models</h3>
+          <p class="text-muted">Use the dropdowns above to compare specifications side by side.</p>
+        </div>
+      } @else {
+        <div class="card table-wrap compare-table-card">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th class="spec-col">Specification</th>
+                @for (car of selectedCars(); track car._id) {
+                  <th class="car-col">
+                    <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" class="cmp-img" (error)="onCarImgError($event)" />
+                    <div class="cmp-title">{{ car.modelName }}</div>
+                    <span class="badge" [class]="getCategoryBadgeClass(car.category)">
+                      {{ getCategoryDisplay(car.category) }}
+                    </span>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="spec-label">Ex-Showroom Price</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td class="tabular" [class.highlight]="car.price === minPrice()">
+                    <strong>{{ formatINR(car.price) }}</strong>
+                    @if (car.price === minPrice()) {
+                      <span class="win-tag">Best Value</span>
+                    }
+                  </td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Series</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>{{ car.series }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Category</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>{{ getCategoryDisplay(car.category) }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Fuel Type</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>{{ car.fuelType }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Transmission</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>{{ car.transmission }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Engine / Drive</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>{{ car.engine || '—' }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Power Output</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td class="tabular" [class.highlight]="extractHorsepower(car.power) === maxHp() && maxHp() > 0">
+                    <strong>{{ car.power || '—' }}</strong>
+                    @if (extractHorsepower(car.power) === maxHp() && maxHp() > 0) {
+                      <span class="win-tag">Most Powerful</span>
+                    }
+                  </td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Torque</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td class="tabular">{{ car.torque || '—' }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Acceleration</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>{{ car.acceleration || '—' }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Top Speed</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td class="tabular">{{ car.topSpeed || '—' }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Showroom Stock</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>
+                    @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                      <span class="stock-out-badge">Out of Stock</span>
+                    } @else if (car.stock === 1) {
+                      <span class="stock-low-pulse">Only 1 Left</span>
+                    } @else {
+                      <span class="status-pill" [class]="getStatusClass(car.stockStatus || 'Available')">
+                        {{ car.stock }} ({{ car.stockStatus || 'Available' }})
+                      </span>
+                    }
+                  </td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Key Features</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td class="cmp-desc">{{ car.features?.length ? car.features?.join(' · ') : '—' }}</td>
+                }
+              </tr>
+              <tr>
+                <td class="spec-label">Actions</td>
+                @for (car of selectedCars(); track car._id) {
+                  <td>
+                    <div class="cmp-actions">
+                      @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                        <button type="button" class="btn btn-sm btn-paused" disabled>
+                          Out of Stock
+                        </button>
+                      } @else if (settings.enableOnlineBookings()) {
+                        <a routerLink="/pre-order" [queryParams]="{ carId: car._id }" class="btn btn-primary btn-sm">
+                          Pre-Order
+                        </a>
+                      } @else {
+                        <button type="button" class="btn btn-sm btn-paused" disabled>
+                          Pre-Order <span class="paused-tag">Paused</span>
+                        </button>
+                      }
+                      @if (settings.enableTestDriveBookings()) {
+                        <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-outline btn-sm">
+                          Test Drive
+                        </a>
+                      } @else {
+                        <button type="button" class="btn btn-sm btn-paused" disabled>
+                          Test Drive <span class="paused-tag">Paused</span>
+                        </button>
+                      }
+                      <a routerLink="/emi" [queryParams]="{ carId: car._id }" class="btn btn-ghost btn-sm">
+                        Calculate EMI
+                      </a>
+                    </div>
+                  </td>
+                }
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </div>
+</div>

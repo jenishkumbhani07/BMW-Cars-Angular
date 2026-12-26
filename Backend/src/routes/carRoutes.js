@@ -1,0 +1,159 @@
+const express = require('express');
+const Car = require('../models/Car');
+const { protect, requireAdmin } = require('../middleware/auth');
+
+const router = express.Router();
+
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// GET /api/cars
+router.get('/', async (req, res, next) => {
+  try {
+    const { search, category, featured, sort } = req.query;
+    const filter = {};
+
+    if (category && category !== 'All') {
+      const categoryMap = {
+        'X-Series SUV': 'SUV',
+        'i-Series Electric': 'Electric',
+      };
+      filter.category = categoryMap[category] || category;
+    }
+
+    if (featured === 'true') {
+      filter.featured = true;
+    }
+
+    if (search && String(search).trim()) {
+      const rx = new RegExp(escapeRegex(String(search).trim()), 'i');
+      filter.$or = [{ name: rx }, { series: rx }, { category: rx }, { fuelType: rx }];
+    }
+
+    const sortMap = {
+      price_asc: { price: 1 },
+      price_desc: { price: -1 },
+      hp_desc: { horsepower: -1 },
+      name_asc: { name: 1 },
+      newest: { createdAt: -1 },
+    };
+    const sortQuery = sortMap[sort] || { featured: -1, price: 1 };
+
+    const cars = await Car.find(filter).sort(sortQuery);
+    res.json(cars);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// GET /api/cars/:id
+router.get('/:id', async (req, res, next) => {
+  try {
+    const car = await Car.findById(req.params.id);
+    if (!car) {
+      return res.status(404).json({ message: 'BMW model not found.' });
+    }
+    res.json(car);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// POST /api/cars (Admin only)
+router.post('/', protect, requireAdmin, async (req, res, next) => {
+  try {
+    const {
+      name,
+      series,
+      category,
+      price,
+      fuelType,
+      transmission,
+      horsepower,
+      image,
+      description,
+      stock,
+      featured,
+      acceleration,
+      efficiency,
+    } = req.body;
+
+    const car = await Car.create({
+      name,
+      series,
+      category,
+      price: Number(price),
+      fuelType,
+      transmission,
+      horsepower: Number(horsepower),
+      image: image || '/images/bmw-7-series.jpg',
+      description,
+      stock: stock !== undefined ? Number(stock) : 5,
+      featured: Boolean(featured),
+      acceleration: acceleration || '',
+      efficiency: efficiency || '',
+    });
+
+    res.status(201).json(car);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// PUT /api/cars/:id (Admin only)
+router.put('/:id', protect, requireAdmin, async (req, res, next) => {
+  try {
+    const allowedFields = [
+      'name',
+      'series',
+      'category',
+      'price',
+      'fuelType',
+      'transmission',
+      'horsepower',
+      'image',
+      'description',
+      'stock',
+      'featured',
+      'acceleration',
+      'efficiency',
+    ];
+    const updates = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        if (field === 'price' || field === 'horsepower' || field === 'stock') {
+          updates[field] = Number(req.body[field]);
+        } else if (field === 'featured') {
+          updates[field] = Boolean(req.body[field]);
+        } else {
+          updates[field] = req.body[field];
+        }
+      }
+    }
+
+    const car = await Car.findByIdAndUpdate(req.params.id, updates, {
+      new: true,
+      runValidators: true,
+    });
+    if (!car) {
+      return res.status(404).json({ message: 'BMW model not found.' });
+    }
+    res.json(car);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// DELETE /api/cars/:id (Admin only)
+router.delete('/:id', protect, requireAdmin, async (req, res, next) => {
+  try {
+    const car = await Car.findByIdAndDelete(req.params.id);
+    if (!car) {
+      return res.status(404).json({ message: 'BMW model not found.' });
+    }
+    res.json({ message: `${car.name} removed from fleet.`, id: car._id });
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;

@@ -1,0 +1,12 @@
+@if (isAdminRoute()) {
+  <router-outlet />
+} @else {
+  <div class="app-shell">
+    <app-navbar />
+    <main class="app-main">
+      <router-outlet />
+    </main>
+    <app-footer />
+    <app-concierge-chatbot />
+  </div>
+}

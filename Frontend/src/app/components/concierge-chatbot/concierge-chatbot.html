@@ -1,0 +1,112 @@
+<div class="cb-root">
+  @if (isOpen()) {
+    <section class="cb-panel" role="dialog" aria-label="BMW Concierge AI">
+      <div class="m-stripe"></div>
+
+      <header class="cb-head">
+        <div class="cb-head-info">
+          <span class="cb-online-dot"></span>
+          <div>
+            <strong>BMW Concierge AI</strong>
+            <span>Live Fleet Assistant</span>
+          </div>
+        </div>
+        <div class="cb-head-btns">
+          <button type="button" class="cb-icon-btn" (click)="resetChat()" title="Clear chat" aria-label="Clear chat">
+            &#8634;
+          </button>
+          <button type="button" class="cb-icon-btn" (click)="closeChat()" title="Close" aria-label="Close chat">
+            &times;
+          </button>
+        </div>
+      </header>
+
+      <div class="cb-body" #scrollArea>
+        @for (msg of messages(); track msg.id) {
+          <div class="cb-row" [class.user]="msg.role === 'user'">
+            <div class="cb-bubble">
+              <p>{{ msg.text }}</p>
+
+              @if (msg.cars?.length) {
+                <div class="cb-car-list">
+                  @for (car of msg.cars; track car._id) {
+                    <div class="cb-car-card">
+                      <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+                      <div class="cb-car-info">
+                        <strong>{{ car.modelName }}</strong>
+                        <span class="cb-car-price tabular">{{ formatINR(car.price) }}</span>
+                        <span class="cb-car-sub">{{ car.category }}@if (car.power) { &middot; {{ car.power }} }</span>
+                      </div>
+                      <a [routerLink]="['/cars', car._id]" class="cb-view-btn" (click)="closeChat()">View Car</a>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (msg.links?.length) {
+                <div class="cb-links">
+                  @for (lnk of msg.links; track lnk.label) {
+                    <a
+                      [routerLink]="lnk.route"
+                      [queryParams]="lnk.queryParams || null"
+                      class="cb-link-btn"
+                      (click)="closeChat()"
+                    >
+                      {{ lnk.label }} &rarr;
+                    </a>
+                  }
+                </div>
+              }
+
+              @if (msg.chips?.length) {
+                <div class="cb-chips">
+                  @for (chip of msg.chips; track chip) {
+                    <button type="button" class="cb-chip" (click)="onChipClick(chip)">{{ chip }}</button>
+                  }
+                </div>
+              }
+            </div>
+            <span class="cb-time">{{ msg.time }}</span>
+          </div>
+        }
+
+        @if (isTyping()) {
+          <div class="cb-row">
+            <div class="cb-bubble cb-typing" aria-label="Assistant typing">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <form class="cb-input-bar" (ngSubmit)="sendMessage()">
+        <input
+          type="text"
+          name="cbQuery"
+          placeholder="Ask about XM, SUV, under 1 crore, EMI…"
+          [(ngModel)]="inputText"
+          autocomplete="off"
+        />
+        <button type="submit" [disabled]="!inputText.trim()">Send</button>
+      </form>
+    </section>
+  }
+
+  <button
+    type="button"
+    class="cb-fab"
+    (click)="toggleOpen()"
+    title="BMW Concierge"
+    aria-label="Open BMW Concierge"
+    [class.open]="isOpen()"
+  >
+    @if (isOpen()) {
+      <span class="cb-fab-x">&times;</span>
+    } @else {
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        <path d="M12 7v2M12 13v.01M9 10h.01M15 10h.01"></path>
+      </svg>
+    }
+  </button>
+</div>

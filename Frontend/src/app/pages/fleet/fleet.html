@@ -1,0 +1,190 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Live MongoDB Inventory</span>
+    <h1>Explore the Complete Fleet</h1>
+    <p>
+      Filter across Sedans, X-Series SUVs, M Performance icons, i-Series Electric, and Hybrid
+      flagships — synced live with port 5000.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container">
+    <div style="margin-bottom: 24px">
+      <app-lifestyle-matchmaker [cars]="allFleetCars()" />
+    </div>
+
+    <div class="card toolbar">
+      <div class="search-row">
+        <div class="search-box">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search by model, series, or fuel type (e.g. M3, Electric, X7)…"
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="loadCars()"
+          />
+          <button type="button" class="btn btn-primary" (click)="loadCars()">Search</button>
+        </div>
+        <select class="form-control sort-select" [(ngModel)]="sortBy">
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="hp_desc">Power: Highest First</option>
+          <option value="name_asc">Model Name: A–Z</option>
+        </select>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-chips">
+          @for (cat of categories; track cat.value) {
+            <button
+              type="button"
+              class="chip"
+              [class.active]="selectedCategory === cat.value"
+              (click)="selectCategory(cat.value)"
+            >
+              {{ cat.label }}
+            </button>
+          }
+        </div>
+        <div class="result-meta">
+          <span class="text-sm text-muted">{{ cars().length }} model{{ cars().length === 1 ? '' : 's' }} shown</span>
+          @if (compare.count() > 0) {
+            <a routerLink="/compare" class="btn btn-dark btn-sm">
+              Compare Selected ({{ compare.count() }})
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (toast()) {
+      <div class="alert alert-info" style="margin-bottom: 20px">
+        <span>{{ toast() }}</span>
+        @if (compare.count() >= 2) {
+          <a routerLink="/compare" class="btn btn-primary btn-sm">Open Compare &rarr;</a>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <div class="alert alert-error" style="margin-bottom: 20px">{{ error() }}</div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Fetching live BMW inventory…</p>
+      </div>
+    } @else if (cars().length === 0) {
+      <div class="card empty-state">
+        <h3>No matching BMW models found</h3>
+        <p class="text-muted" style="margin: 8px 0 18px">
+          Try clearing your search term or selecting a different category.
+        </p>
+        <button type="button" class="btn btn-primary" (click)="resetFilters()">Reset Filters</button>
+      </div>
+    } @else {
+      <div class="car-grid">
+        @for (car of cars(); track car._id) {
+          <article class="car-card">
+            <div class="car-card-media">
+              <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+              <div class="media-badges">
+                <span class="badge" [class]="getCategoryBadgeClass(car.category)">
+                  {{ getCategoryDisplay(car.category) }}
+                </span>
+                @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                  <span class="stock-out-badge">Out of Stock</span>
+                } @else if (car.stock === 1) {
+                  <span class="stock-low-pulse">Only 1 Left</span>
+                } @else {
+                  <span class="badge badge-dark">{{ car.stock }} units</span>
+                }
+                @if (car.model3dUrl?.trim()) {
+                  <a routerLink="/3d-studio" [queryParams]="{ carId: car._id }" class="badge-3d-link">3D View</a>
+                }
+              </div>
+            </div>
+
+            <div class="car-card-body">
+              <div class="car-card-meta">
+                <span class="text-muted text-sm fw-600">{{ car.series }}</span>
+                <span class="badge badge-blue tabular">{{ car.power || '—' }}</span>
+              </div>
+
+              <h3 class="car-card-title">{{ car.modelName }}</h3>
+              <p class="car-desc">{{ car.engine || (car.features?.join(' · ') || '') }}</p>
+
+              <div class="car-card-price">
+                <span>Ex-Showroom Price</span>
+                {{ formatINR(car.price) }}
+              </div>
+
+              <div class="car-specs-row">
+                <div class="spec-mini">
+                  <span class="spec-mini-label">Fuel</span>
+                  <span class="spec-mini-val">{{ car.fuelType }}</span>
+                </div>
+                <div class="spec-mini">
+                  <span class="spec-mini-label">Transmission</span>
+                  <span class="spec-mini-val">{{ car.transmission }}</span>
+                </div>
+                <div class="spec-mini">
+                  <span class="spec-mini-label">Top Speed</span>
+                  <span class="spec-mini-val">{{ car.topSpeed || '—' }}</span>
+                </div>
+              </div>
+
+              <div class="car-card-actions">
+                @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                  <button type="button" class="btn btn-sm btn-paused" disabled>Out of Stock</button>
+                } @else if (!settings.enableOnlineBookings()) {
+                  <button type="button" class="btn btn-sm btn-paused" disabled>
+                    Pre-Order <span class="paused-tag">Paused</span>
+                  </button>
+                } @else {
+                  <a
+                    routerLink="/pre-order"
+                    [queryParams]="{ carId: car._id }"
+                    class="btn btn-primary btn-sm"
+                  >
+                    Pre-Order
+                  </a>
+                }
+                @if (settings.enableTestDriveBookings()) {
+                  <a
+                    routerLink="/test-drive"
+                    [queryParams]="{ carId: car._id }"
+                    class="btn btn-outline btn-sm"
+                  >
+                    Test Drive
+                  </a>
+                } @else {
+                  <button type="button" class="btn btn-sm btn-paused" disabled>
+                    Test Drive <span class="paused-tag">Paused</span>
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-block"
+                [class]="compare.has(car._id) ? 'btn-dark' : 'btn-ghost'"
+                (click)="toggleCompare(car)"
+              >
+                {{ compare.has(car._id) ? '✓ Added to Compare' : '+ Add to Compare' }}
+              </button>
+              <a
+                [routerLink]="['/cars', car._id]"
+                class="btn btn-outline btn-sm btn-block"
+              >
+                View Details &amp; Pricing
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</div>

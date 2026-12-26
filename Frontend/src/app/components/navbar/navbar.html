@@ -1,0 +1,171 @@
+<header class="navbar">
+  <div class="nav-inner">
+    <a routerLink="/" class="brand" (click)="closeAll()" aria-label="BMW Motors India Home">
+      <svg class="roundel" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#0f172a" stroke="#cbd5e1" stroke-width="2" />
+        <circle cx="32" cy="32" r="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+        <path d="M32 12 A20 20 0 0 1 52 32 L32 32 Z" fill="#ffffff" />
+        <path d="M32 12 A20 20 0 0 0 12 32 L32 32 Z" fill="#1c69d4" />
+        <path d="M12 32 A20 20 0 0 0 32 52 L32 32 Z" fill="#ffffff" />
+        <path d="M52 32 A20 20 0 0 1 32 52 L32 32 Z" fill="#1c69d4" />
+      </svg>
+      <div class="brand-copy">
+        <span class="brand-name">BMW Motors</span>
+        <span class="brand-sub">BMW INDIA</span>
+      </div>
+    </a>
+
+    <button
+      type="button"
+      class="nav-toggle"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-label="Toggle navigation"
+    >
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <div class="nav-collapse" [class.open]="menuOpen()">
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeAll()"
+        >
+          Home
+        </a>
+
+        <a
+          routerLink="/fleet"
+          [class.active]="isModelsActive()"
+          (click)="closeAll()"
+        >
+          Models
+        </a>
+
+        <a
+          routerLink="/fleet"
+          [queryParams]="{ category: 'Electric' }"
+          [class.active]="isElectricActive()"
+          (click)="closeAll()"
+        >
+          Electric
+        </a>
+
+        <a routerLink="/3d-studio" routerLinkActive="active" (click)="closeAll()">
+          3D Configurator
+        </a>
+
+        <a
+          routerLink="/test-drive"
+          routerLinkActive="active"
+          [attr.title]="!settings.enableTestDriveBookings() ? 'Test Drive bookings are currently paused' : null"
+          (click)="closeAll()"
+        >
+          Test Drive
+        </a>
+
+        <a
+          routerLink="/pre-order"
+          routerLinkActive="active"
+          [attr.title]="!settings.enableOnlineBookings() ? 'Online bookings are currently paused' : null"
+          (click)="closeAll()"
+        >
+          Pre-Order
+        </a>
+
+        <a routerLink="/contact" routerLinkActive="active" (click)="closeAll()">
+          Showrooms
+        </a>
+
+        <div class="nav-dropdown">
+          <button
+            type="button"
+            class="dropdown-trigger"
+            [class.open]="modelsOpen()"
+            [attr.aria-expanded]="modelsOpen()"
+            (click)="toggleModels()"
+          >
+            <span>Discover</span>
+            <svg class="caret" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+              <path d="M2.5 4.25L6 7.75L9.5 4.25" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          @if (modelsOpen()) {
+            <div class="dropdown-menu" role="menu">
+              <a routerLink="/compare" role="menuitem" (click)="closeAll()">
+                <span>Compare Models</span>
+                @if (compare.count() > 0) {
+                  <span class="dd-count">{{ compare.count() }}</span>
+                }
+              </a>
+              <a routerLink="/emi" role="menuitem" (click)="closeAll()">EMI &amp; Finance Calculator</a>
+              <a routerLink="/services" role="menuitem" (click)="closeAll()">BMW Workshop Services</a>
+              <a routerLink="/reviews" role="menuitem" (click)="closeAll()">Owner Reviews</a>
+              <a routerLink="/about" role="menuitem" (click)="closeAll()">About BMW Motors</a>
+              <div class="dropdown-sep"></div>
+              <a routerLink="/tracker" role="menuitem" (click)="closeAll()">My Order Tracker</a>
+              @if (!auth.isLoggedIn()) {
+                <a routerLink="/register" role="menuitem" (click)="closeAll()">Create Account</a>
+              }
+              @if (auth.isAdmin()) {
+                <a routerLink="/admin" role="menuitem" class="dd-admin-link" (click)="closeAll()">Admin Panel</a>
+              }
+            </div>
+          }
+        </div>
+      </nav>
+
+      <div class="nav-right" [class.is-logged-in]="auth.isLoggedIn()">
+        <form class="nav-search" (ngSubmit)="runSearch()">
+          <input
+            type="text"
+            name="navSearch"
+            placeholder="Search BMW..."
+            [(ngModel)]="searchText"
+            aria-label="Search BMW models"
+          />
+          <button type="submit" class="nav-search-btn" aria-label="Search">
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="M13.2 13.2L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </form>
+
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/tracker" class="btn-auth-pill user-pill" (click)="closeAll()" title="My Profile & Order Tracker">
+            <span class="user-dot"></span>
+            <span>{{ auth.currentUser()?.name?.split(' ')?.[0] }}</span>
+          </a>
+
+          @if (auth.isAdmin()) {
+            <a routerLink="/admin" class="btn-admin-pill" (click)="closeAll()">Admin</a>
+          }
+
+          <button type="button" class="btn-auth-pill" (click)="logout()">Logout</button>
+        } @else {
+          <a routerLink="/login" class="btn-auth-pill" (click)="closeAll()">Login</a>
+          <a routerLink="/register" class="btn-signup-pill" (click)="closeAll()">Sign Up</a>
+        }
+
+        <div class="cta-m-wrap">
+          @if (settings.enableOnlineBookings()) {
+            <a routerLink="/pre-order" class="btn-preorder" (click)="closeAll()">
+              Pre-Order This Build
+            </a>
+          } @else {
+            <button type="button" class="btn-preorder is-paused" disabled>
+              Pre-Order Paused
+            </button>
+          }
+          <span class="cta-m-stripe" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

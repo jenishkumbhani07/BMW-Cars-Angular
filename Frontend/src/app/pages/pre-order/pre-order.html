@@ -1,0 +1,284 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Priority Build Allocation</span>
+    <h1>Pre-Order Your BMW</h1>
+    <p>
+      Saved directly to the shared MongoDB Bookings collection (<code>POST /api/bookings</code>) on
+      port 5000 with live stock synchronization.
+    </p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container">
+    @if (confirmation(); as order) {
+      <div class="card confirm-card">
+        <div class="confirm-icon">&#10003;</div>
+        <span class="eyebrow eyebrow-dark">Reservation Confirmed in Live Queue</span>
+        <h2>{{ order.carName }} Reserved!</h2>
+        <p class="text-muted">Save your booking reference below to track every milestone.</p>
+
+        <div class="ref-box">
+          <span class="ref-label">Booking Reference</span>
+          <div class="ref-row">
+            <strong class="mono ref-code">{{ order.bookingId }}</strong>
+            <button type="button" class="btn btn-outline btn-sm" (click)="copyRef(order.bookingId)">
+              {{ copied() ? 'Copied!' : 'Copy' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="confirm-summary">
+          <div>
+            <span>Status</span>
+            <span class="status-pill status-pending">{{ order.status }}</span>
+          </div>
+          <div>
+            <span>Payment Option</span>
+            <strong>{{ order.paymentOption || ('Token Booking (' + formatINR(getOrderToken(order)) + ')') }}</strong>
+          </div>
+          <div>
+            <span>Booking Token Payable Now</span>
+            <strong class="tabular">{{ formatINR(getOrderToken(order)) }}</strong>
+          </div>
+          <div>
+            <span>Remaining Balance at Delivery</span>
+            <strong class="tabular">{{ formatINR(getOrderRemaining(order)) }}</strong>
+          </div>
+          <div>
+            <span>Build Configuration</span>
+            <strong>{{ order.paintColor || (selectedPaint().name + ' · ' + selectedWheel().name) }}</strong>
+          </div>
+          <div>
+            <span>Total Est. Price</span>
+            <strong class="tabular">₹{{ order.price }}</strong>
+          </div>
+          <div>
+            <span>Delivery Hub</span>
+            <strong>{{ order.dealership }}</strong>
+          </div>
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-primary" [disabled]="downloadingPdf()" (click)="downloadReceipt(order)">
+            {{ downloadingPdf() ? 'Generating PDF…' : 'Download PDF Receipt' }}
+          </button>
+          <a routerLink="/tracker" class="btn btn-outline">Track in My Tracker</a>
+          <button type="button" class="btn btn-outline" (click)="newOrder()">Reserve Another</button>
+          <a routerLink="/fleet" class="btn btn-ghost">Return to Fleet</a>
+        </div>
+      </div>
+    } @else {
+      <div class="booking-layout">
+        <aside class="card preview-card">
+          @if (selectedCar(); as car) {
+            <img
+              [src]="resolveCarImage(car.imageUrl)"
+              [alt]="car.modelName"
+              class="preview-img"
+              (error)="onCarImgError($event)"
+            />
+            <div class="preview-body">
+              <div class="car-card-meta">
+                <span class="badge" [class]="getCategoryBadgeClass(car.category)">
+                  {{ getCategoryDisplay(car.category) }}
+                </span>
+                <span class="badge badge-dark">{{ car.stock }} available</span>
+              </div>
+              <h3>{{ car.modelName }}</h3>
+
+              <div class="price-box">
+                <div>
+                  <span>Base Ex-Showroom</span>
+                  <strong class="tabular">{{ formatINR(car.price) }}</strong>
+                </div>
+                <div>
+                  <span>Paint: {{ selectedPaint().name }}</span>
+                  <strong class="tabular">
+                    {{ selectedPaint().priceAdd === 0 ? 'Included' : '+' + formatINR(selectedPaint().priceAdd) }}
+                  </strong>
+                </div>
+                <div>
+                  <span>Wheels: {{ selectedWheel().name }}</span>
+                  <strong class="tabular">
+                    {{ selectedWheel().priceAdd === 0 ? 'Included' : '+' + formatINR(selectedWheel().priceAdd) }}
+                  </strong>
+                </div>
+                <div class="token-row">
+                  <span>Total Configured Price</span>
+                  <strong class="tabular">{{ formatINR(estimatedTotal()) }}</strong>
+                </div>
+                <div>
+                  <span>Booking Token Payable Now</span>
+                  <strong class="tabular" style="color: #1c69d4">{{ formatINR(tokenAmount()) }}</strong>
+                </div>
+                <div>
+                  <span>Remaining Balance at Delivery</span>
+                  <strong class="tabular">{{ formatINR(remainingBalance()) }}</strong>
+                </div>
+              </div>
+
+              <a
+                routerLink="/3d-studio"
+                [queryParams]="{ carId: car._id }"
+                class="btn btn-outline btn-block btn-sm"
+              >
+                Customize in 3D Studio &rarr;
+              </a>
+            </div>
+          } @else {
+            <div class="loading-state">
+              <div class="spinner"></div>
+              <p>Loading reservation summary…</p>
+            </div>
+          }
+        </aside>
+
+        <form class="card card-padded" (ngSubmit)="submit()">
+          <h2 style="margin-bottom: 6px">Reservation Details</h2>
+          <p class="text-muted text-sm" style="margin-bottom: 20px">
+            Bookings sync live between Angular and React via MongoDB on port 5000.
+          </p>
+
+          @if (!settings.enableOnlineBookings()) {
+            <div class="paused-banner" role="alert">
+              <div class="paused-banner-copy">
+                <strong>Online Bookings Paused</strong>
+                <span>Online Bookings are temporarily paused by the showroom. Please check back soon or contact concierge.</span>
+              </div>
+              <a routerLink="/contact" class="btn btn-outline btn-sm">Contact Concierge</a>
+            </div>
+          }
+
+          @if (isSelectedOutOfStock()) {
+            <div class="paused-banner" role="alert">
+              <div class="paused-banner-copy">
+                <strong>Model Out of Stock</strong>
+                <span>This BMW model is currently out of stock. Please contact concierge or select another model.</span>
+              </div>
+              <a routerLink="/contact" class="btn btn-outline btn-sm">Contact Concierge</a>
+            </div>
+          }
+
+          @if (!auth.isLoggedIn()) {
+            <div class="alert alert-info" style="margin-bottom: 18px">
+              <span>Sign in to link this pre-order automatically to your <strong>My Tracker</strong> page.</span>
+              <a routerLink="/login" [queryParams]="{ returnUrl: carId() ? '/pre-order?carId=' + carId() : '/pre-order' }" class="btn btn-primary btn-sm">Sign In</a>
+            </div>
+          }
+
+          @if (error()) {
+            <div class="alert alert-error" style="margin-bottom: 18px">{{ error() }}</div>
+          }
+
+          <fieldset class="form-fieldset" [disabled]="!settings.enableOnlineBookings()">
+            <div class="form-grid">
+              <div class="form-group full">
+                <label class="form-label" for="po-car">Select BMW Model *</label>
+                <select
+                  id="po-car"
+                  name="carId"
+                  class="form-control"
+                  [ngModel]="carId()"
+                  (ngModelChange)="onCarChange($event)"
+                  required
+                >
+                  @for (car of cars(); track car._id) {
+                    <option [value]="car._id" [disabled]="car.stock <= 0 || car.stockStatus === 'Out of Stock'">
+                      {{ car.modelName }} — {{ formatINR(car.price) }} ({{ car.stock }} in stock)
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="po-paint">Exterior Paint Finish</label>
+                <select
+                  id="po-paint"
+                  name="paintColor"
+                  class="form-control"
+                  [ngModel]="selectedPaintName()"
+                  (ngModelChange)="selectedPaintName.set($event)"
+                >
+                  @for (p of paints; track p.code) {
+                    <option [value]="p.name">
+                      {{ p.name }} ({{ p.priceAdd === 0 ? 'Included' : '+' + formatINR(p.priceAdd) }})
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="po-wheel">Alloy Wheels</label>
+                <select
+                  id="po-wheel"
+                  name="wheel"
+                  class="form-control"
+                  [ngModel]="selectedWheelName()"
+                  (ngModelChange)="selectedWheelName.set($event)"
+                >
+                  @for (w of wheels; track w.id) {
+                    <option [value]="w.name">
+                      {{ w.name }} ({{ w.priceAdd === 0 ? 'Included' : '+' + formatINR(w.priceAdd) }})
+                    </option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="po-name">Full Name *</label>
+                <input id="po-name" name="name" type="text" class="form-control" [(ngModel)]="name" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="po-phone">Phone Number *</label>
+                <input id="po-phone" name="phone" type="tel" class="form-control" [(ngModel)]="phone" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="po-email">Email Address *</label>
+                <input id="po-email" name="email" type="email" class="form-control" [(ngModel)]="email" required />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="po-hub">Preferred Delivery Hub *</label>
+                <select id="po-hub" name="dealership" class="form-control" [(ngModel)]="dealership" required>
+                  @for (h of hubs; track h) {
+                    <option [value]="h">{{ h }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group full">
+                <label class="form-label" for="po-pay">Payment Option *</label>
+                <select id="po-pay" name="paymentOption" class="form-control" [(ngModel)]="paymentOption" required>
+                  @for (opt of paymentOptions(); track opt) {
+                    <option [value]="opt">{{ opt }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="btn btn-primary btn-lg btn-block"
+              [class.btn-paused]="!settings.enableOnlineBookings() || isSelectedOutOfStock()"
+              style="margin-top: 24px"
+              [disabled]="submitting() || !settings.enableOnlineBookings() || isSelectedOutOfStock()"
+            >
+              {{
+                !settings.enableOnlineBookings()
+                  ? 'Online Bookings Paused'
+                  : isSelectedOutOfStock()
+                    ? 'Out of Stock'
+                    : submitting()
+                      ? 'Generating Booking…'
+                      : 'Place Pre-Order — ' + formatINR(tokenAmount()) + ' Token'
+              }}
+            </button>
+          </fieldset>
+        </form>
+      </div>
+    }
+  </div>
+</div>

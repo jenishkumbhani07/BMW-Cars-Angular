@@ -1,0 +1,81 @@
+<section class="page-hero">
+  <div class="container">
+    <span class="eyebrow">Concierge &amp; Showrooms</span>
+    <h1>Contact BMW Motors</h1>
+    <p>Reach our sales desk, financing specialists, or roadside assistance team.</p>
+  </div>
+</section>
+
+<div class="page-shell">
+  <div class="container contact-layout">
+    <div class="card card-padded info-col">
+      <h3>Flagship Dealership Details</h3>
+      <div class="info-item">
+        <span>Concierge Email</span>
+        <strong>{{ settings()?.contactEmail || 'concierge@bmw-motors.com' }}</strong>
+      </div>
+      <div class="info-item">
+        <span>Toll-Free Sales</span>
+        <strong class="tabular">{{ settings()?.contactNumber || '1800 102 2269' }}</strong>
+      </div>
+      <div class="info-item">
+        <span>24×7 Roadside Assistance</span>
+        <strong class="tabular">{{ settings()?.roadsideAssistance || '1800 419 2269' }}</strong>
+      </div>
+      <div class="info-item">
+        <span>Headquarters</span>
+        <strong>{{ settings()?.address || 'BMW Studio, BKC, Mumbai 400051' }}</strong>
+      </div>
+      <div class="info-item">
+        <span>Showroom Hours</span>
+        <strong>{{ settings()?.workingHours || 'Mon–Sat: 9:00 AM – 8:00 PM' }}</strong>
+      </div>
+    </div>
+
+    <form class="card card-padded" (ngSubmit)="submit()">
+      <h2 style="margin-bottom: 16px">Send a Direct Enquiry</h2>
+      @if (feedback(); as fb) {
+        <div class="alert" [class]="fb.type === 'success' ? 'alert-success' : 'alert-error'" style="margin-bottom: 16px">
+          {{ fb.text }}
+        </div>
+      }
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input class="form-control" name="fullName" [(ngModel)]="fullName" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email *</label>
+          <input class="form-control" type="email" name="email" [(ngModel)]="email" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input class="form-control" type="tel" name="phone" [(ngModel)]="phone" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Enquiry Type</label>
+          <select class="form-control" name="inquiryType" [(ngModel)]="inquiryType">
+            @for (t of inquiryTypes; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Preferred Contact Method</label>
+          <select class="form-control" name="preferredContact" [(ngModel)]="preferredContact">
+            <option value="Phone">Phone Call</option>
+            <option value="Email">Email</option>
+            <option value="WhatsApp">WhatsApp</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label class="form-label">Message *</label>
+          <textarea class="form-control" name="message" [(ngModel)]="message" required></textarea>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="margin-top: 20px" [disabled]="submitting()">
+        {{ submitting() ? 'Sending…' : 'Send Enquiry' }}
+      </button>
+    </form>
+  </div>
+</div>

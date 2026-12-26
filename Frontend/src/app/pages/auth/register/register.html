@@ -1,0 +1,86 @@
+<div class="auth-page">
+  <div class="auth-shell card">
+    <div class="auth-visual">
+      <img src="/images/bmwm3competition.jpg" alt="BMW M3 Competition" />
+      <div class="auth-visual-shade"></div>
+      <div class="auth-visual-copy">
+        <span class="m-stripe-sm"></span>
+        <h2>Join the BMW Digital Showroom</h2>
+        <p>Create your account to track pre-orders, save booking references, and schedule drives effortlessly.</p>
+      </div>
+    </div>
+
+    <form class="auth-form" (ngSubmit)="submit()">
+      <span class="eyebrow eyebrow-dark">New Member</span>
+      <h1>Create Account</h1>
+      <p class="text-muted text-sm" style="margin: 6px 0 22px">
+        Register once to manage all your BMW reservations.
+      </p>
+
+      @if (error()) {
+        <div class="alert alert-error" style="margin-bottom: 16px">{{ error() }}</div>
+      }
+
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label" for="reg-name">Full Name *</label>
+        <input
+          id="reg-name"
+          name="name"
+          type="text"
+          class="form-control"
+          placeholder="Your full name"
+          [(ngModel)]="name"
+          required
+        />
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label" for="reg-email">Email Address *</label>
+        <input
+          id="reg-email"
+          name="email"
+          type="email"
+          class="form-control"
+          placeholder="you@example.com"
+          [(ngModel)]="email"
+          required
+        />
+      </div>
+
+      <div class="form-group" style="margin-bottom: 12px">
+        <label class="form-label" for="reg-phone">Phone Number</label>
+        <input
+          id="reg-phone"
+          name="phone"
+          type="tel"
+          class="form-control"
+          placeholder="+91 98765 43210"
+          [(ngModel)]="phone"
+        />
+      </div>
+
+      <div class="form-group" style="margin-bottom: 18px">
+        <label class="form-label" for="reg-pass">Password (min 6 characters) *</label>
+        <input
+          id="reg-pass"
+          name="password"
+          type="password"
+          class="form-control"
+          placeholder="Create a secure password"
+          [(ngModel)]="password"
+          minlength="6"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="loading()">
+        {{ loading() ? 'Creating Account…' : 'Register & Continue' }}
+      </button>
+
+      <p class="auth-switch">
+        Already have an account?
+        <a routerLink="/login">Sign in</a>
+      </p>
+    </form>
+  </div>
+</div>
