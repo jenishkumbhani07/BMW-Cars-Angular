@@ -2,6 +2,7 @@ import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angul
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { AiMatchmakerService } from '../../services/ai-matchmaker.service';
 import { SettingsService } from '../../services/settings.service';
 import {
   Car,
@@ -17,6 +18,9 @@ interface ChatCarCard {
   power?: string;
   category: string;
   imageUrl: string;
+  matchPct?: number;
+  estimatedEmi?: string;
+  reason?: string;
 }
 
 interface ChatLinkAction {
@@ -45,6 +49,7 @@ type FinderStep = 'idle' | 'budget' | 'category';
 })
 export class ConciergeChatbot implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly matchmaker = inject(AiMatchmakerService);
   private readonly settings = inject(SettingsService);
 
   @ViewChild('scrollArea') private scrollArea?: ElementRef<HTMLDivElement>;
@@ -101,7 +106,7 @@ export class ConciergeChatbot implements OnInit {
       {
         id: this.nextId++,
         role: 'bot',
-        text: 'Welcome to BMW Motors Concierge AI. I have live access to our showroom fleet, pricing, and ownership tools. How can I assist you today?',
+        text: 'Hi! I am your AI Car Advisor. Type your budget and needs (e.g. "80 lakh, family SUV, low running cost") and I will recommend the best 2 live BMW matches.',
         chips: this.initialChips,
         time: this.nowLabel(),
       },
@@ -252,6 +257,31 @@ export class ConciergeChatbot implements OnInit {
           chips: ['Find my BMW', 'EMI Calculator'],
         }
       );
+    }
+
+    // 3b. Natural-language budget/needs recommendation -> reuse AiMatchmakerService (top 2 matches)
+    const looksLikeRecommendation =
+      fleet.length > 0 &&
+      /\b(lakh|lac|lacs|crore|cr|budget|family|suv|sedan|coupe|electric|ev|hybrid|diesel|petrol|running cost|mileage|average|luxury|sport|m-power|city|highway|seater|seat|under|around)\b/i.test(lower) &&
+      !/(under 1 crore|under 1cr|below 1 cr|under 80)$/.test(lower);
+
+    if (looksLikeRecommendation) {
+      const mm = this.matchmaker.analyze(raw, fleet, [], 2);
+      if (mm.results.length > 0) {
+        const intro = mm.fallbackNote
+          ? mm.fallbackNote
+          : `Based on your needs, here are the best ${mm.results.length} BMW matches from our live fleet:`;
+        return this.botMsg(intro, {
+          cars: mm.results.map((r) => ({
+            ...this.toCarCard(r.car),
+            matchPct: r.matchPct,
+            estimatedEmi: r.estimatedEmi,
+            reason: r.reasons[0],
+          })),
+          links: [{ label: 'Compare Models', route: '/compare' }],
+          chips: ['80 lakh, family SUV, low running cost', 'Electric city commute', 'Book a Test Drive'],
+        });
+      }
     }
 
     // 4. Budget free-text queries like "under 1 crore" / "under 80 lakh"

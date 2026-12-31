@@ -99,14 +99,15 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
     .dp-card {
       position: relative;
       overflow: hidden;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: rgba(18, 24, 38, 0.65);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
     }
     .dp-m-stripe {
       height: 3px;
-      background: linear-gradient(90deg, #0066b1 0%, #1c69d4 50%, #e31837 100%);
+      background: linear-gradient(90deg, #0066ff 0%, #00d2ff 50%, #e31837 100%);
     }
     .dp-head {
       display: flex;
@@ -115,27 +116,27 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
       gap: 12px;
       flex-wrap: wrap;
       padding: 16px 20px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .dp-eyebrow {
       display: block;
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.16em;
-      color: #0066b1;
+      color: #d4af37;
       margin-bottom: 3px;
     }
     .dp-head h2 {
       margin: 0;
       font-size: 1.08rem;
-      color: #0f172a;
+      color: #ffffff;
       font-weight: 800;
     }
     .dp-sub {
       margin: 3px 0 0;
       font-size: 12px;
-      color: #64748b;
+      color: #94a3b8;
     }
     .dp-head-meta {
       display: flex;
@@ -145,32 +146,32 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
     }
     .dp-sync {
       font-size: 11px;
-      color: #64748b;
+      color: #94a3b8;
       font-weight: 500;
       white-space: nowrap;
     }
     .dp-pill {
       font-size: 11px;
       font-weight: 700;
-      color: #334155;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
+      color: #fcd34d;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.35);
       padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
     }
     .dp-pill.is-healthy {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.38);
+      color: #6ee7b7;
     }
     .dp-healthy-card {
       margin: 16px 20px;
       padding: 16px 18px;
       border-radius: 10px;
-      background: #dcfce7;
-      border: 1px solid #86efac;
-      color: #166534;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -180,13 +181,14 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #16a34a;
+      background: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
       flex-shrink: 0;
     }
     .dp-empty {
       padding: 24px 20px;
       font-size: 13px;
-      color: #64748b;
+      color: #94a3b8;
       text-align: center;
     }
     .dp-list {
@@ -201,26 +203,26 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
       gap: 14px;
       padding: 12px 14px;
       border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: rgba(8, 11, 17, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       flex-wrap: wrap;
       transition: background 0.2s ease, border-color 0.2s ease;
     }
     .dp-row.is-high {
-      border-left: 3px solid #dc2626;
-      background: #fef2f2;
+      border-left: 3px solid #ef4444;
+      background: rgba(239, 68, 68, 0.09);
     }
     .dp-row.is-watch {
-      border-left: 3px solid #d97706;
-      background: #fffbeb;
+      border-left: 3px solid #d4af37;
+      background: rgba(212, 175, 55, 0.09);
     }
     .dp-thumb {
       width: 68px;
       height: 44px;
       border-radius: 7px;
       object-fit: cover;
-      border: 1px solid #e2e8f0;
-      background: #e8edf2;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0e131e;
       flex-shrink: 0;
     }
     .dp-info {
@@ -238,7 +240,7 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
     }
     .dp-title-line strong {
       font-size: 13.5px;
-      color: #0f172a;
+      color: #ffffff;
     }
     .dp-badge {
       padding: 2px 9px;
@@ -249,33 +251,33 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
       white-space: nowrap;
     }
     .dp-badge.high {
-      background: #fee2e2;
-      color: #991b1b;
-      border-color: #fca5a5;
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.42);
     }
     .dp-badge.watch {
-      background: #fef3c7;
-      color: #92400e;
-      border-color: #fcd34d;
+      background: rgba(212, 175, 55, 0.18);
+      color: #fcd34d;
+      border-color: rgba(212, 175, 55, 0.42);
     }
     .dp-badge.healthy {
-      background: #dcfce7;
-      color: #166534;
-      border-color: #86efac;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.42);
     }
     .dp-score {
       font-size: 11px;
       font-weight: 700;
-      color: #475569;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       padding: 2px 7px;
       border-radius: 6px;
     }
     .dp-msg {
       margin: 0;
       font-size: 12.5px;
-      color: #334155;
+      color: #cbd5e1;
       line-height: 1.45;
     }
     .dp-actions {
@@ -286,9 +288,9 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
     .dp-btn {
       padding: 7px 12px;
       border-radius: 7px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -296,16 +298,18 @@ import { Booking, Car, TestDrive, onCarImgError, resolveCarImage } from '../../m
       transition: all 0.15s ease;
     }
     .dp-btn:hover:not(:disabled) {
-      border-color: #0f172a;
-      background: #f1f5f9;
+      border-color: #00d2ff;
+      color: #ffffff;
+      background: rgba(0, 210, 255, 0.12);
     }
     .dp-btn-dark {
-      background: #0f172a;
-      border-color: #0f172a;
+      background: linear-gradient(135deg, #1e40af, #0066ff);
+      border-color: rgba(0, 210, 255, 0.35);
       color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 102, 255, 0.32);
     }
     .dp-btn-dark:hover:not(:disabled) {
-      background: #1e293b;
+      box-shadow: 0 0 18px rgba(0, 210, 255, 0.45);
     }
     .dp-btn:disabled {
       opacity: 0.5;

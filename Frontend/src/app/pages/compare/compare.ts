@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { AiAssistantService } from '../../services/ai-assistant.service';
 import { CompareService } from '../../services/compare.service';
 import { SettingsService } from '../../services/settings.service';
 import {
@@ -23,6 +24,7 @@ import {
 })
 export class Compare implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly aiAssistant = inject(AiAssistantService);
   private readonly compareStore = inject(CompareService);
   protected readonly settings = inject(SettingsService);
 
@@ -46,6 +48,10 @@ export class Compare implements OnInit {
     const cars = this.selectedCars();
     return cars.length ? Math.min(...cars.map((c) => c.price)) : 0;
   });
+
+  protected readonly aiVerdict = computed(() =>
+    this.aiAssistant.buildCompareVerdict(this.selectedCars())
+  );
 
   protected readonly formatINR = formatINR;
   protected readonly extractHorsepower = extractHorsepower;

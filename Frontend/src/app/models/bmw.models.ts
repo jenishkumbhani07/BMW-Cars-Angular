@@ -41,6 +41,8 @@ export function resolveCarModel3dUrl(raw?: string): string {
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith('/uploads/')) return `http://localhost:5000${value}`;
   if (value.startsWith('uploads/')) return `http://localhost:5000/${value}`;
+  if (value.startsWith('/assets/models/')) return `/models/${value.slice('/assets/models/'.length)}`;
+  if (value.startsWith('assets/models/')) return `/models/${value.slice('assets/models/'.length)}`;
   if (value.startsWith('/models/') || value.startsWith('/assets/')) return value;
   if (value.startsWith('models/') || value.startsWith('assets/')) return `/${value}`;
   return `/models/${value}`;
@@ -460,11 +462,38 @@ export const CATEGORY_FILTERS: { label: string; value: string }[] = [
   { label: 'Hybrid', value: 'Hybrid' },
 ];
 
+const LEGACY_IMAGE_ALIASES: Record<string, string> = {
+  'bmw-3-series.jpg': '/images/bmw4sedan.jpg',
+  'bmw4sedan.jpg': '/images/bmw4sedan.jpg',
+  'bmw-5-series.jpg': '/images/bmw7sedan.jpg',
+  'bmw-7-series.jpg': '/images/bmw7sedan.jpg',
+  'bmw-x1.jpg': '/images/bmwx1sdrive18i.jpg',
+  'bmw-x3.jpg': '/images/bmwx3xdrive.jpg',
+  'bmw-x5.jpg': '/images/bmwx7sdrive40i.jpg',
+  'bmw-x7.jpg': '/images/bmwx7sdrive40i.jpg',
+  'bmw-m2.jpg': '/images/bmwm2.jpg',
+  'bmw-m340i.jpg': '/images/bmwm3competition.jpg',
+  'bmw-m4.jpg': '/images/bmwm3competition.jpg',
+  'bmw-m8.jpg': '/images/bmwm8competitioncoupe.jpg',
+  'bmw-i4.jpg': '/images/bmwi5m60.jpg',
+  'bmwi5m60.jpg': '/images/bmwi5m60.jpg',
+  'bmw-ix.jpg': '/images/bmwixxdrive40.jpg',
+  'bmw-i7.jpg': '/images/bmwi5m60.jpg',
+  'm2.jpg': '/images/bmwm2.jpg',
+  'm3.jpg': '/images/bmwm3competition.jpg',
+  'm4.jpg': '/images/bmwm3competition.jpg',
+  'm8.jpg': '/images/bmwm8competitioncoupe.jpg',
+  'x1.jpg': '/images/bmwx1sdrive18i.jpg',
+  'x3.jpg': '/images/bmwx3xdrive.jpg',
+  'x5.jpg': '/images/bmwx7sdrive40i.jpg',
+  'x7.jpg': '/images/bmwx7sdrive40i.jpg',
+};
+
 export function resolveCarImage(imageUrl?: string): string {
   if (!imageUrl || !imageUrl.trim()) {
     return '/images/hero-bmw.jpg';
   }
-  const trimmed = imageUrl.trim();
+  const trimmed = imageUrl.trim().replace(/\\/g, '/');
   if (trimmed.startsWith('/uploads/')) {
     return `http://localhost:5000${trimmed}`;
   }
@@ -474,12 +503,29 @@ export function resolveCarImage(imageUrl?: string): string {
   if (
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
-    trimmed.startsWith('data:') ||
-    trimmed.startsWith('/')
+    trimmed.startsWith('data:')
   ) {
     return trimmed;
   }
-  return `/images/${trimmed}`;
+
+  let normalized = trimmed;
+  if (normalized.startsWith('public/images/')) {
+    normalized = `/${normalized.slice('public/'.length)}`;
+  } else if (normalized.startsWith('/public/images/')) {
+    normalized = normalized.slice('/public'.length);
+  } else if (normalized.startsWith('images/')) {
+    normalized = `/${normalized}`;
+  }
+
+  const fileNameKey = normalized.split('/').pop()?.toLowerCase() || '';
+  if (LEGACY_IMAGE_ALIASES[fileNameKey]) {
+    return LEGACY_IMAGE_ALIASES[fileNameKey];
+  }
+
+  if (normalized.startsWith('/')) {
+    return normalized;
+  }
+  return `/images/${normalized}`;
 }
 
 export function onCarImgError(event: Event): void {

@@ -17,6 +17,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ApiService } from '../../services/api.service';
+import { AI_STYLE_PRESETS, AiAssistantService, StylePresetMatch } from '../../services/ai-assistant.service';
 import { AuthService } from '../../services/auth.service';
 import { EngineSoundService } from '../../services/engine-sound.service';
 import { Model3dCacheService } from '../../services/model-3d-cache.service';
@@ -55,6 +56,7 @@ const INTERIOR_TRIM_OPTIONS: InteriorTrimOption[] = [
 
 const DEFAULT_CAM_POS = new THREE.Vector3(5.45, 1.38, 5.15);
 const DEFAULT_TARGET = new THREE.Vector3(0.45, 0.62, -0.48);
+const FALLBACK_GLB_URL = '/models/bmw-m8.glb';
 
 function createConcreteFloorTextures(): { map: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture } {
   const size = 1024;
@@ -273,6 +275,7 @@ function includesAny(text: string, tokens: string[]): boolean {
 })
 export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
   private readonly api = inject(ApiService);
+  private readonly aiAssistant = inject(AiAssistantService);
   protected readonly auth = inject(AuthService);
   protected readonly sound = inject(EngineSoundService);
   private readonly modelCache = inject(Model3dCacheService);
@@ -292,6 +295,7 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
   protected readonly modelUnavailable = signal(false);
   protected readonly modelLoadError = signal('');
   protected readonly loadedFromCache = signal(false);
+  protected readonly usingFallbackModel = signal(false);
   protected readonly activeModelLabel = signal('');
   protected readonly partStats = signal<{
     bodyCount: number;
@@ -308,13 +312,16 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
   protected readonly wheels = BMW_WHEEL_OPTIONS;
   protected readonly calipers = BMW_CALIPER_OPTIONS;
   protected readonly interiorTrims = INTERIOR_TRIM_OPTIONS;
+  protected readonly aiStylePresets = AI_STYLE_PRESETS;
+  protected aiStyleQuery = '';
+  protected readonly appliedAiStyle = signal<StylePresetMatch | null>(null);
 
   protected readonly selectedPaint = signal<BmwPaintOption>(BMW_PAINT_OPTIONS[2]); // Marina Bay Blue
   protected readonly selectedWheel = signal<BmwWheelOption>(BMW_WHEEL_OPTIONS[1]); // M-Sport Double Spoke
   protected readonly selectedCaliper = signal<BmwCaliperOption>(BMW_CALIPER_OPTIONS[0]); // M Blue
   protected readonly selectedInterior = signal<InteriorTrimOption>(INTERIOR_TRIM_OPTIONS[0]); // Black Merino
   protected readonly windowTint = signal<TintPreset>('medium');
-  protected readonly lightingPreset = signal<LightingPreset>('daylight');
+  protected readonly lightingPreset = signal<LightingPreset>('cyber');
   protected readonly autoRotate = signal(false);
   protected readonly showFloorGrid = signal(false);
   protected readonly headlightsOn = signal(false);
@@ -405,10 +412,12 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
   private floorMat?: THREE.MeshStandardMaterial;
 
   private resizeObserver?: ResizeObserver;
+  private readonly loadedSceneMap = new Map<string, THREE.Group>();
   private rafId = 0;
   private destroyed = false;
   private sceneReady = false;
   private carsLoaded = false;
+  private hasInitialFrame = false;
   private loadRequestId = 0;
 
   protected has3dModel(car: Car | null): boolean {
@@ -449,10 +458,23 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.initScene();
     this.applyLighting(this.lightingPreset());
+    this.updateRendererSize();
+    requestAnimationFrame(() => this.updateRendererSize());
     this.sceneReady = true;
     if (this.carsLoaded) {
       this.loadModelForSelectedCar();
     }
+  }
+
+  private updateRendererSize(): void {
+    if (!this.renderer || !this.camera || !this.canvasHost?.nativeElement) return;
+    const host = this.canvasHost.nativeElement;
+    const w = host.clientWidth || window.innerWidth || 800;
+    const h = host.clientHeight || 600;
+    if (w <= 0 || h <= 0) return;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
   }
 
   ngOnDestroy(): void {
@@ -464,6 +486,7 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     this.controls?.dispose();
 
     this.clearCurrentCarModel();
+    this.loadedSceneMap.clear();
 
     if (this.showroomGroup) disposeShowroomObject(this.showroomGroup);
     if (this.floorMesh) disposeShowroomObject(this.floorMesh);
@@ -654,14 +677,7 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     this.glowRing.position.y = 0.006;
     scene.add(this.glowRing);
 
-    this.resizeObserver = new ResizeObserver(() => {
-      if (!this.renderer || !this.camera) return;
-      const w = host.clientWidth || 320;
-      const h = host.clientHeight || 360;
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h);
-    });
+    this.resizeObserver = new ResizeObserver(() => this.updateRendererSize());
     this.resizeObserver.observe(host);
 
     this.ngZone.runOutsideAngular(() => {
@@ -881,38 +897,39 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     this.partStats.set(null);
   }
 
-  private loadModelForSelectedCar(): void {
+  private loadModelForSelectedCar(overrideUrl?: string, isFallback = false): void {
     if (this.destroyed || !this.scene) return;
     const reqId = ++this.loadRequestId;
 
-    // Immediately detach previous car mesh so stale models never linger
-    this.clearCurrentCarModel();
+    // Keep the currently displayed car visible while the new .glb loads in the background
     this.modelLoadError.set('');
     this.loadedFromCache.set(false);
 
     const car = this.selectedCar();
-    const resolvedUrl = resolveCarModel3dUrl(car?.model3dUrl);
+    const rawCarUrl = resolveCarModel3dUrl(car?.model3dUrl);
+    const resolvedUrl = overrideUrl || rawCarUrl || FALLBACK_GLB_URL;
+    const fallbackActive = isFallback || !rawCarUrl;
     this.activeModelLabel.set(car?.modelName || 'BMW Model');
 
-    if (!resolvedUrl) {
-      this.modelLoading.set(false);
-      this.loadProgress.set(0);
-      this.modelUnavailable.set(true);
-      return;
-    }
-
-    // 1. Instant clone from in-memory GLTF scene cache (zero refetch, zero spinner delay)
-    const cachedClone = this.modelCache.getClone(resolvedUrl);
+    // 1. Instant clone from in-memory Map cache (zero refetch, zero flicker)
+    const directCached = this.loadedSceneMap.get(resolvedUrl);
+    const cachedClone = directCached ? directCached.clone(true) : this.modelCache.getClone(resolvedUrl);
     if (cachedClone) {
       this.modelLoading.set(false);
       this.modelUnavailable.set(false);
+      this.usingFallbackModel.set(fallbackActive);
       this.loadProgress.set(100);
       this.loadedFromCache.set(true);
-      this.mountGlbCar(cachedClone, resolvedUrl, true);
+      try {
+        this.mountGlbCar(cachedClone, resolvedUrl, true);
+      } catch (err) {
+        console.error('[3D Studio] Failed to mount cached GLB:', resolvedUrl, err);
+        this.modelLoadError.set(`Unable to render 3D model (${resolvedUrl}).`);
+      }
       return;
     }
 
-    // 2. First-ever download with progress bar
+    // 2. Background download (no blocking white loading card; current car stays visible)
     this.modelLoading.set(true);
     this.modelUnavailable.set(false);
     this.loadProgress.set(0);
@@ -925,19 +942,35 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
           disposeShowroomObject(gltf.scene);
           return;
         }
-        // Cache the clean original scene even if the user switched rapidly so returning is instant
+        // Store in both component Map and cross-route LRU cache
+        if (!this.loadedSceneMap.has(resolvedUrl)) {
+          this.loadedSceneMap.set(resolvedUrl, gltf.scene);
+        }
         this.modelCache.store(resolvedUrl, gltf.scene, resolvedUrl);
         if (reqId !== this.loadRequestId) {
           return;
         }
-        const clone = this.modelCache.getClone(resolvedUrl);
-        if (clone) {
+        try {
+          const clone = this.loadedSceneMap.get(resolvedUrl)!.clone(true);
           this.mountGlbCar(clone, resolvedUrl, false);
+          this.ngZone.run(() => {
+            this.usingFallbackModel.set(fallbackActive);
+            this.modelUnavailable.set(false);
+            this.loadProgress.set(100);
+            this.modelLoading.set(false);
+          });
+        } catch (err) {
+          console.error('[3D Studio] Failed to mount GLB:', resolvedUrl, err);
+          if (resolvedUrl !== FALLBACK_GLB_URL) {
+            this.ngZone.run(() => this.loadModelForSelectedCar(FALLBACK_GLB_URL, true));
+            return;
+          }
+          this.ngZone.run(() => {
+            this.modelLoading.set(false);
+            this.modelUnavailable.set(!this.carModel);
+            this.modelLoadError.set(`Unable to display 3D model from ${resolvedUrl}.`);
+          });
         }
-        this.ngZone.run(() => {
-          this.loadProgress.set(100);
-          this.modelLoading.set(false);
-        });
       },
       (event) => {
         if (this.destroyed || reqId !== this.loadRequestId) return;
@@ -946,13 +979,18 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
           this.ngZone.run(() => this.loadProgress.set(pct));
         }
       },
-      () => {
+      (err) => {
+        console.error('[3D Studio] GLTFLoader error for', resolvedUrl, err);
         if (this.destroyed || reqId !== this.loadRequestId) return;
+        if (resolvedUrl !== FALLBACK_GLB_URL) {
+          this.ngZone.run(() => this.loadModelForSelectedCar(FALLBACK_GLB_URL, true));
+          return;
+        }
         this.ngZone.run(() => {
           this.modelLoading.set(false);
-          this.modelUnavailable.set(true);
+          this.modelUnavailable.set(!this.carModel);
           this.modelLoadError.set(
-            `Unable to load 3D file from ${resolvedUrl}. Verify the file exists or re-upload it in Admin Panel.`
+            `Unable to load 3D file from ${resolvedUrl}. Verify the file exists in Frontend/public/models/.`
           );
         });
       }
@@ -1060,6 +1098,13 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
       ref.mesh.material = ref.isArray ? [...ref.mats] : nextMat;
     };
 
+    let glassFallback = false;
+    let rimFallback = false;
+    let caliperFallback = false;
+    let bodyFallback = false;
+
+    // Wrap part detection safely so a quirky mesh never prevents mounting/rendering the car
+    try {
     model.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return;
       const mesh = obj;
@@ -1193,7 +1238,6 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     });
 
     // Fallback A — Window Glass: detect any transparent / transmissive non-light mesh if 0 glass matched by name
-    let glassFallback = false;
     if (glassCount === 0) {
       for (const slot of unassignedSlots) {
         const m = slot.origMat as THREE.MeshPhysicalMaterial;
@@ -1213,7 +1257,6 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // Fallback B — Alloy Wheels / Rims: lower-corner radial meshes when fewer than 2 rim meshes matched by name
-    let rimFallback = false;
     if (rimCount < 2) {
       const baseCornerFilter = (slot: SlotRef): boolean => {
         if (slot.vCount < 60) return false;
@@ -1265,7 +1308,6 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // Fallback C — Brake Calipers: small colored/accent meshes inside the 4 wheel bounding boxes
-    let caliperFallback = false;
     if (caliperCount === 0 && wheelBoxes.length > 0) {
       const expandedZones = wheelBoxes.map((b) => {
         const s = b.getSize(new THREE.Vector3());
@@ -1292,7 +1334,6 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // Fallback D — Body Paint: largest non-excluded opaque mesh(es) when generic Sketchfab names matched 0 body parts
-    let bodyFallback = false;
     if (bodyCount === 0 && bodyFallbackCandidates.length > 0) {
       bodyFallbackCandidates.sort((a, b) => b.score - a.score);
       const topScore = bodyFallbackCandidates[0].score;
@@ -1312,10 +1353,13 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
 
     // Always re-apply active Paint, Wheels, Calipers, Window Tint & Lighting immediately after mount
     this.applyAllCustomizations();
+    } catch (detectErr) {
+      console.error('[3D Studio] Part detection error (rendering original materials):', detectErr);
+    }
 
-    // Auto-scale & auto-center so tyres sit flush inside the showroom floor ring
-    const maxHoriz = Math.max(rawSize.x, rawSize.z, 0.001);
-    const scaleFactor = 4.75 / maxHoriz;
+    // Auto-scale & auto-center so longest dimension fits ~4.8 units and bottom rests on floor y = 0
+    const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
+    const scaleFactor = 4.8 / maxDim;
     model.scale.setScalar(scaleFactor);
     model.updateMatrixWorld(true);
 
@@ -1324,6 +1368,7 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     model.position.x -= center.x;
     model.position.z -= center.z;
     model.position.y -= scaledBox.min.y;
+    model.visible = true;
     model.updateMatrixWorld(true);
 
     // Match contact shadow footprint tightly to scaled vehicle dimensions
@@ -1335,22 +1380,34 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
       this.contactShadowMesh.visible = true;
     }
 
-    const height = scaledBox.max.y - scaledBox.min.y;
-    if (this.controls) {
+    const height = Math.max(0.5, scaledBox.max.y - scaledBox.min.y);
+    if (this.controls && this.camera) {
       this.controls.target.copy(this.computeHeroTarget(Math.max(0.55, height * 0.42)));
+      if (!this.hasInitialFrame) {
+        this.camera.position.copy(DEFAULT_CAM_POS);
+        this.hasInitialFrame = true;
+      }
       this.controls.update();
     }
 
     // Auto-generate 4 sleek curved virtual 3D brake calipers if this .glb has no separate caliper meshes
     let virtualCalipers = false;
     if (this.caliperMeshes.length === 0) {
-      const generated = this.attachVirtualCalipers(wheelMeshes, scaledBox);
-      caliperCount = generated;
-      virtualCalipers = generated > 0;
+      try {
+        const generated = this.attachVirtualCalipers(wheelMeshes, scaledBox);
+        caliperCount = generated;
+        virtualCalipers = generated > 0;
+      } catch (calErr) {
+        console.error('[3D Studio] Virtual caliper placement error:', calErr);
+      }
     }
 
     this.carModel = model;
     this.scene.add(model);
+    if (this.renderer && this.camera) {
+      this.updateRendererSize();
+      this.renderer.render(this.scene, this.camera);
+    }
     this.partStats.set({
       bodyCount,
       rimCount,
@@ -1718,6 +1775,28 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
     this.selectedInterior.set(trim);
   }
 
+  protected applyAiStyle(presetOrQuery?: StylePresetMatch | string): void {
+    const match =
+      typeof presetOrQuery === 'object' && presetOrQuery
+        ? presetOrQuery
+        : this.aiAssistant.matchStylePreset(
+            typeof presetOrQuery === 'string' ? presetOrQuery : this.aiStyleQuery
+          );
+    const paint = this.paints.find((p) => p.code === match.paintCode) || this.paints[0];
+    const wheel = this.wheels.find((w) => w.id === match.wheelId) || this.wheels[0];
+    const caliper = this.calipers.find((c) => c.name === match.caliperName) || this.calipers[0];
+    this.selectPaint(paint);
+    this.selectWheel(wheel);
+    this.selectCaliper(caliper);
+    this.selectLighting(match.lightingPreset);
+    this.appliedAiStyle.set(match);
+    if (typeof presetOrQuery === 'object') {
+      this.aiStyleQuery = presetOrQuery.label;
+    } else if (typeof presetOrQuery === 'string') {
+      this.aiStyleQuery = presetOrQuery;
+    }
+  }
+
   protected toggleFloorGrid(): void {
     const next = !this.showFloorGrid();
     this.showFloorGrid.set(next);
@@ -1803,12 +1882,12 @@ export class Studio3dPage implements OnInit, AfterViewInit, OnDestroy {
       this.floorMat.metalness = 0.14;
       this.floorMat.roughness = 0.3;
       this.floorMat.envMapIntensity = 0.85;
-      this.ambientLight.intensity = 0.16;
+      this.ambientLight.intensity = 0.38;
       this.hemiLight.color.set(0xffffff);
       this.hemiLight.groundColor.set(0xcfd8e3);
-      this.hemiLight.intensity = 0.55;
+      this.hemiLight.intensity = 0.85;
       this.keyLight.color.set(0xfdfefe);
-      this.keyLight.intensity = 2.6;
+      this.keyLight.intensity = 2.8;
       this.rimLeft.color.set(0xdceeff);
       this.rimLeft.intensity = 1.85;
       this.rimRight.color.set(0xeef3f8);

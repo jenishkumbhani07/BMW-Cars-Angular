@@ -11,6 +11,55 @@
 
 <div class="page-shell">
   <div class="container">
+    <!-- AI Problem Diagnoser -->
+    <section class="card ai-diag-card" aria-label="AI Problem Diagnoser">
+      <div class="m-stripe"></div>
+      <div class="ai-diag-body">
+        <div class="ai-diag-head">
+          <div>
+            <span class="ai-diag-eyebrow">AI PROBLEM DIAGNOSER</span>
+            <h2>Describe your car issue</h2>
+            <p class="text-sm text-muted">
+              Type symptoms in English or Hinglish — we will automatically suggest and pre-select the right BMW Care package.
+            </p>
+          </div>
+        </div>
+
+        <div class="ai-diag-input-row">
+          <input
+            type="text"
+            class="form-control"
+            name="issueDesc"
+            [(ngModel)]="issueDescription"
+            placeholder='e.g. "AC cooling kam hai" or "brake se awaz"'
+            (keyup.enter)="runDiagnosis()"
+          />
+          <button type="button" class="btn btn-primary" (click)="runDiagnosis()" [disabled]="issueDescription.trim().length < 3">
+            Diagnose
+          </button>
+        </div>
+
+        <div class="ai-diag-chips">
+          @for (ex of issueExamples; track ex) {
+            <button type="button" class="ai-diag-chip" (click)="runDiagnosis(ex)">{{ ex }}</button>
+          }
+        </div>
+
+        @if (diagnosis(); as d) {
+          <div class="ai-diag-result">
+            <div class="ai-diag-res-top">
+              <div>
+                <span class="ai-diag-badge">{{ d.confidence }}</span>
+                <strong>Suggested Service: {{ d.recommendedType }}</strong>
+              </div>
+              <span class="ai-diag-pkg tabular">{{ d.packageName }} &middot; {{ d.estimatedCost }}</span>
+            </div>
+            <p class="text-sm">{{ d.reason }}</p>
+          </div>
+        }
+      </div>
+    </section>
+
     <div class="pkg-grid">
       @for (pkg of packages; track pkg.name) {
         <button

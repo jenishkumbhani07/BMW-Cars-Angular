@@ -105,21 +105,21 @@ Chart.register(
     }
     .an-head h2 {
       font-size: 1.15rem;
-      color: #0f172a;
+      color: #ffffff;
     }
     .adm-eyebrow {
       display: block;
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.16em;
-      color: #0066b1;
+      color: #d4af37;
     }
     .an-pill {
       font-size: 11px;
       font-weight: 700;
-      color: #334155;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
+      color: #38bdf8;
+      background: rgba(0, 102, 255, 0.14);
+      border: 1px solid rgba(0, 210, 255, 0.3);
       padding: 4px 10px;
       border-radius: 999px;
     }
@@ -132,23 +132,24 @@ Chart.register(
       grid-column: 1 / -1;
     }
     .an-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: rgba(18, 24, 38, 0.65);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
       padding: 16px 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
     }
     .an-card-head h3 {
       font-size: 14.5px;
-      color: #0f172a;
+      color: #ffffff;
       margin: 0;
     }
     .an-card-head span {
       font-size: 11.5px;
-      color: #64748b;
+      color: #94a3b8;
     }
     .an-canvas-box {
       position: relative;
@@ -232,10 +233,10 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
     const testDrives = this.testDrives();
 
     const commonTooltip = {
-      backgroundColor: '#0f172a',
-      borderColor: '#334155',
+      backgroundColor: 'rgba(10, 14, 23, 0.94)',
+      borderColor: 'rgba(0, 210, 255, 0.35)',
       borderWidth: 1,
-      titleColor: '#f8fafc',
+      titleColor: '#ffffff',
       bodyColor: '#e2e8f0',
       padding: 10,
     };
@@ -269,8 +270,8 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
                 type: 'bar',
                 label: 'Pipeline Value',
                 data: values,
-                backgroundColor: 'rgba(28, 105, 212, 0.22)',
-                borderColor: '#1c69d4',
+                backgroundColor: 'rgba(0, 102, 255, 0.36)',
+                borderColor: '#00d2ff',
                 borderWidth: 1.5,
                 borderRadius: 6,
               },
@@ -278,11 +279,11 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
                 type: 'line',
                 label: 'Trend',
                 data: values,
-                borderColor: '#0f172a',
-                backgroundColor: '#0f172a',
+                borderColor: '#00d2ff',
+                backgroundColor: '#00d2ff',
                 tension: 0.35,
                 pointRadius: 4,
-                pointBackgroundColor: '#0066b1',
+                pointBackgroundColor: '#d4af37',
                 borderWidth: 2.5,
               },
             ],
@@ -291,7 +292,7 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { labels: { color: '#334155' } },
+              legend: { labels: { color: '#cbd5e1' } },
               tooltip: {
                 ...commonTooltip,
                 callbacks: {
@@ -301,15 +302,15 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
             },
             scales: {
               x: {
-                ticks: { color: '#475569' },
-                grid: { color: '#e2e8f0' },
+                ticks: { color: '#94a3b8' },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' },
               },
               y: {
                 ticks: {
-                  color: '#475569',
+                  color: '#94a3b8',
                   callback: (val) => formatCompactINR(Number(val)),
                 },
-                grid: { color: '#e2e8f0' },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' },
               },
             },
           },
@@ -338,8 +339,8 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
             datasets: [
               {
                 data: Object.values(seriesCounts),
-                backgroundColor: ['#e31837', '#0066b1', '#1c69d4', '#94a3b8'],
-                borderColor: '#ffffff',
+                backgroundColor: ['#e31837', '#00d2ff', '#0066ff', '#64748b'],
+                borderColor: '#0e131e',
                 borderWidth: 3,
                 hoverOffset: 8,
               },
@@ -352,7 +353,7 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
             plugins: {
               legend: {
                 position: 'bottom',
-                labels: { color: '#334155', padding: 14, boxWidth: 12 },
+                labels: { color: '#cbd5e1', padding: 14, boxWidth: 12 },
               },
               tooltip: {
                 ...commonTooltip,
@@ -393,12 +394,12 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
                 label: 'Bookings + Test Drives',
                 data: Object.values(fuelCounts),
                 backgroundColor: [
-                  'rgba(15, 23, 42, 0.82)',
-                  'rgba(28, 105, 212, 0.82)',
-                  'rgba(5, 150, 105, 0.82)',
-                  'rgba(217, 119, 6, 0.82)',
+                  'rgba(148, 163, 184, 0.72)',
+                  'rgba(0, 210, 255, 0.78)',
+                  'rgba(52, 211, 153, 0.78)',
+                  'rgba(212, 175, 55, 0.78)',
                 ],
-                borderColor: ['#0f172a', '#1c69d4', '#059669', '#d97706'],
+                borderColor: ['#94a3b8', '#00d2ff', '#34d399', '#d4af37'],
                 borderWidth: 1,
                 borderRadius: 6,
               },
@@ -420,12 +421,12 @@ export class AdminAnalytics implements AfterViewInit, OnChanges, OnDestroy {
             scales: {
               x: {
                 beginAtZero: true,
-                ticks: { color: '#475569', precision: 0 },
-                grid: { color: '#e2e8f0' },
+                ticks: { color: '#94a3b8', precision: 0 },
+                grid: { color: 'rgba(255, 255, 255, 0.08)' },
               },
               y: {
-                ticks: { color: '#0f172a' },
-                grid: { color: '#f1f5f9' },
+                ticks: { color: '#f8fafc' },
+                grid: { color: 'rgba(255, 255, 255, 0.04)' },
               },
             },
           },

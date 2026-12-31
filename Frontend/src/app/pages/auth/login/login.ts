@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { onCarImgError } from '../../../models/bmw.models';
 
 @Component({
   selector: 'app-login',
@@ -13,6 +14,7 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly onCarImgError = onCarImgError;
 
   protected email = '';
   protected password = '';

@@ -1,6 +1,18 @@
 <!-- FEATURED BMW FLAGSHIP SPOTLIGHT -->
-<section class="spotlight-hero">
-  <div class="container">
+<section
+  class="spotlight-hero"
+  [style.--sp-accent]="activeSpotlightSlot().accent"
+  [style.--sp-accent-rgb]="activeSpotlightSlot().accentRgb"
+>
+  <!-- Ambient M Stripes & Radial Glow Layers (real HTML/CSS) -->
+  <div class="sp-bg-glow" aria-hidden="true"></div>
+  <div class="sp-m-stripes" aria-hidden="true">
+    <span class="sp-stripe sp-stripe-1"></span>
+    <span class="sp-stripe sp-stripe-2"></span>
+    <span class="sp-stripe sp-stripe-3"></span>
+  </div>
+
+  <div class="container sp-container">
     <div class="sp-topbar">
       <div>
         <span class="sp-eyebrow">&#10022; LATEST 2026 BMW NEW ARRIVALS</span>
@@ -11,8 +23,10 @@
         @for (slot of spotlightSlots; track slot.label; let idx = $index) {
           <button
             type="button"
+            role="tab"
             class="sp-pill"
             [class.active]="activeSpotlightIndex() === idx"
+            [attr.aria-selected]="activeSpotlightIndex() === idx"
             (click)="selectSpotlight(idx)"
           >
             {{ slot.label }}
@@ -23,98 +37,129 @@
 
     @if (activeSpotlightCar(); as car) {
       <div class="sp-grid">
-        <div class="sp-left">
-          <div class="sp-badges">
-            <span class="sp-tag-release">2026 LATEST FLAGSHIP RELEASE</span>
-            <span class="sp-tag-series">{{ car.series }}</span>
-            @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
-              <span class="stock-out-badge">Out of Stock</span>
-            } @else if (car.stock === 1) {
-              <span class="stock-low-pulse">Only 1 Left</span>
-            }
-          </div>
+        @for (key of [activeSpotlightIndex()]; track key) {
+          <div
+            class="sp-left"
+            [class.dir-next]="spotlightDirection() === 'next'"
+            [class.dir-prev]="spotlightDirection() === 'prev'"
+          >
+            <div class="sp-badges">
+              <span class="sp-tag-release">2026 LATEST FLAGSHIP RELEASE</span>
+              <span class="sp-tag-series">{{ car.series }}</span>
+              @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                <span class="stock-out-badge">Out of Stock</span>
+              } @else if (car.stock === 1) {
+                <span class="stock-low-pulse">Only 1 Left</span>
+              }
+            </div>
 
-          <h2 class="sp-title">{{ car.modelName }}</h2>
-          <p class="sp-desc">{{ activeSpotlightSlot().tagline }}</p>
+            <div class="sp-title-desc">
+              <h2 class="sp-title">{{ car.modelName }}</h2>
+              <p class="sp-desc">{{ activeSpotlightSlot().tagline }}</p>
+            </div>
 
-          <div class="sp-price-box">
-            <div>
-              <span class="sp-price-lbl">Ex-Showroom Price</span>
-              <strong class="sp-price-val tabular">{{ formatINR(car.price) }}</strong>
+            <div class="sp-price-box">
+              <div>
+                <span class="sp-price-lbl">Ex-Showroom Price</span>
+                <strong class="sp-price-val tabular">{{ formatINR(car.price) }}</strong>
+              </div>
+              <div class="sp-token-col">
+                <span class="sp-price-lbl">Booking Token</span>
+                <strong class="sp-token-val tabular">{{ formatINR(car.tokenAmount ?? 100000) }}</strong>
+              </div>
             </div>
-            <div class="sp-token-col">
-              <span class="sp-price-lbl">Booking Token</span>
-              <strong class="sp-token-val tabular">{{ formatINR(car.tokenAmount ?? 100000) }}</strong>
-            </div>
-          </div>
 
-          <div class="sp-specs-grid">
-            <div class="sp-spec">
-              <span>0-100 km/h</span>
-              <strong class="tabular">{{ shortAccel(car.acceleration) }}</strong>
+            <div class="sp-specs-grid">
+              <div class="sp-spec">
+                <span>0-100 km/h</span>
+                <strong class="tabular">{{ shortAccel(car.acceleration) }}</strong>
+              </div>
+              <div class="sp-spec">
+                <span>Power</span>
+                <strong class="tabular">{{ car.power || '—' }}</strong>
+              </div>
+              <div class="sp-spec">
+                <span>Top Speed</span>
+                <strong class="tabular">{{ car.topSpeed || '—' }}</strong>
+              </div>
+              <div class="sp-spec">
+                <span>Fuel/Energy</span>
+                <strong>{{ car.fuelType }}</strong>
+              </div>
             </div>
-            <div class="sp-spec">
-              <span>Power</span>
-              <strong class="tabular">{{ car.power || '—' }}</strong>
-            </div>
-            <div class="sp-spec">
-              <span>Top Speed</span>
-              <strong class="tabular">{{ car.topSpeed || '—' }}</strong>
-            </div>
-            <div class="sp-spec">
-              <span>Fuel/Energy</span>
-              <strong>{{ car.fuelType }}</strong>
-            </div>
-          </div>
 
-          <div class="sp-actions">
-            @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
-              <button type="button" class="btn btn-lg btn-paused" disabled>Out of Stock</button>
-            } @else if (!settings.enableOnlineBookings()) {
-              <button type="button" class="btn btn-lg btn-paused" disabled>
-                Reserve / Buy Online <span class="paused-tag">Paused</span>
+            <div class="sp-actions">
+              @if (car.stock <= 0 || car.stockStatus === 'Out of Stock') {
+                <button type="button" class="btn btn-lg btn-paused" disabled>Out of Stock</button>
+              } @else if (!settings.enableOnlineBookings()) {
+                <button type="button" class="btn btn-lg btn-paused" disabled>
+                  Reserve / Buy Online <span class="paused-tag">Paused</span>
+                </button>
+              } @else {
+                <a routerLink="/pre-order" [queryParams]="{ carId: car._id }" class="btn btn-primary btn-lg sp-btn-dark">
+                  Reserve / Buy Online
+                </a>
+              }
+              @if (settings.enableTestDriveBookings()) {
+                <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-amber btn-lg sp-btn-dark">
+                  VIP Test Drive
+                </a>
+              } @else {
+                <button type="button" class="btn btn-lg btn-paused" disabled>
+                  VIP Test Drive <span class="paused-tag">Paused</span>
+                </button>
+              }
+              <button type="button" class="btn btn-outline-light sp-btn-ghost" (click)="compareSpotlight(car)">
+                Compare
               </button>
-            } @else {
-              <a routerLink="/pre-order" [queryParams]="{ carId: car._id }" class="btn btn-primary btn-lg">
-                Reserve / Buy Online
+              <a [routerLink]="['/cars', car._id]" class="btn btn-outline-light sp-btn-ghost">
+                Specs &amp; Pricing
               </a>
-            }
-            @if (settings.enableTestDriveBookings()) {
-              <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-amber btn-lg">
-                VIP Test Drive
-              </a>
-            } @else {
-              <button type="button" class="btn btn-lg btn-paused" disabled>
-                VIP Test Drive <span class="paused-tag">Paused</span>
-              </button>
-            }
-            <button type="button" class="btn btn-outline-light" (click)="compareSpotlight(car)">
-              Compare
-            </button>
-            <a [routerLink]="['/cars', car._id]" class="btn btn-outline-light">
-              Specs &amp; Pricing
-            </a>
+            </div>
           </div>
-        </div>
+        }
 
         <div class="sp-right">
-          <div class="sp-media-card">
-            <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" class="sp-img" (error)="onCarImgError($event)" />
+          <div class="sp-stage">
+            <div class="sp-stage-glow" aria-hidden="true"></div>
+
+            @for (key of [activeSpotlightIndex()]; track key) {
+              <div
+                class="sp-car-wrap"
+                [class.dir-next]="spotlightDirection() === 'next'"
+                [class.dir-prev]="spotlightDirection() === 'prev'"
+              >
+                <img
+                  [src]="spotlightImageSrc()"
+                  [alt]="car.modelName"
+                  class="sp-img"
+                  (error)="onSpotlightImgError($event, car)"
+                />
+              </div>
+            }
+
             <button type="button" class="sp-arrow sp-prev" (click)="prevSpotlight()" aria-label="Previous flagship">
               &#8249;
             </button>
             <button type="button" class="sp-arrow sp-next" (click)="nextSpotlight()" aria-label="Next flagship">
               &#8250;
             </button>
-            <div class="sp-engine-bar">
-              <span>Engine:</span>
-              <strong>{{ car.engine || activeSpotlightSlot().fallbackEngine }}</strong>
-            </div>
+          </div>
+
+          <div class="sp-platform" aria-hidden="true">
+            <div class="sp-platform-outer"></div>
+            <div class="sp-platform-ring"></div>
+            <div class="sp-platform-shadow"></div>
+          </div>
+
+          <div class="sp-engine-bar">
+            <span>Engine:</span>
+            <strong>{{ car.engine || activeSpotlightSlot().fallbackEngine }}</strong>
           </div>
         </div>
       </div>
     } @else {
-      <div class="loading-state">
+      <div class="loading-state sp-loading">
         <div class="spinner"></div>
         <p>Loading live 2026 BMW flagship arrivals…</p>
       </div>
@@ -139,7 +184,7 @@
     <div class="cat-grid">
       @for (cat of categories; track cat.value) {
         <a routerLink="/fleet" [queryParams]="{ category: cat.value }" class="cat-card">
-          <img [src]="cat.image" [alt]="cat.title" />
+          <img [src]="cat.image" [alt]="cat.title" (error)="onCarImgError($event)" />
           <div class="cat-shade"></div>
           <div class="cat-info">
             <span class="cat-tag">{{ cat.countLabel }}</span>
@@ -254,7 +299,7 @@
     @defer (on viewport) {
       <app-lifestyle-matchmaker [cars]="allCars()" />
     } @placeholder {
-      <div class="card card-padded" style="text-align:center;color:#64748b">
+      <div class="card card-padded" style="text-align:center;color:#94a3b8">
         Loading AI Lifestyle Matchmaker…
       </div>
     }

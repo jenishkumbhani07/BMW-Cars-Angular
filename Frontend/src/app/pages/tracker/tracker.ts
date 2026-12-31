@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../services/api.service';
+import { AiAssistantService, DeliveryAssistantReply } from '../../services/ai-assistant.service';
 import { AuthService } from '../../services/auth.service';
 import { ReceiptService } from '../../services/receipt.service';
 import {
@@ -22,6 +23,7 @@ import {
 })
 export class Tracker implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly aiAssistant = inject(AiAssistantService);
   private readonly receipt = inject(ReceiptService);
   protected readonly auth = inject(AuthService);
 
@@ -37,6 +39,16 @@ export class Tracker implements OnInit {
   protected lookupRef = '';
   protected readonly lookupResult = signal<Booking | null>(null);
   protected readonly lookupError = signal('');
+
+  // AI Delivery Assistant
+  protected aiOrderQuestion = '';
+  protected readonly aiOrderReply = signal<DeliveryAssistantReply | null>(null);
+  protected readonly aiOrderPrompts = [
+    'Meri car kab aayegi?',
+    'What is my order status?',
+    'Any upcoming test drive?',
+    'Service booking status?',
+  ];
 
   // Profile editor
   protected editingProfile = false;
@@ -112,6 +124,15 @@ export class Tracker implements OnInit {
       (carId && list.find((c) => c._id === carId)) ||
       (carName && list.find((c) => c.modelName.toLowerCase() === carName.toLowerCase())) ||
       null
+    );
+  }
+
+  protected askDeliveryAssistant(prompt?: string): void {
+    if (prompt !== undefined) this.aiOrderQuestion = prompt;
+    const q = this.aiOrderQuestion.trim();
+    if (!q) return;
+    this.aiOrderReply.set(
+      this.aiAssistant.answerOrderQuestion(q, this.bookings(), this.testDrives(), this.services())
     );
   }
 

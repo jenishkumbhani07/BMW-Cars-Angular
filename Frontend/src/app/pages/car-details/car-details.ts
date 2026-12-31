@@ -1,12 +1,14 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { AiAssistantService } from '../../services/ai-assistant.service';
 import { CompareService } from '../../services/compare.service';
 import { EngineSoundService } from '../../services/engine-sound.service';
 import { SettingsService } from '../../services/settings.service';
 import { OnRoadCalculator } from '../../components/on-road-calculator/on-road-calculator';
 import {
   Car,
+  ReviewItem,
   formatINR,
   getCategoryBadgeClass,
   getCategoryDisplay,
@@ -23,6 +25,7 @@ import {
 })
 export class CarDetailsPage implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
+  private readonly aiAssistant = inject(AiAssistantService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly compareStore = inject(CompareService);
@@ -30,8 +33,27 @@ export class CarDetailsPage implements OnInit, OnDestroy {
   protected readonly settings = inject(SettingsService);
 
   protected readonly car = signal<Car | null>(null);
+  protected readonly allReviews = signal<ReviewItem[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal('');
+
+  protected readonly modelReviews = computed(() => {
+    const c = this.car();
+    if (!c) return [];
+    const target = c.modelName.toLowerCase().trim();
+    return this.allReviews().filter((r) => {
+      const status = String(r.status || 'Approved').toLowerCase();
+      if (status === 'hidden' || status === 'rejected') return false;
+      const m = (r.carModel || '').toLowerCase().trim();
+      return Boolean(m) && (m === target || m.includes(target) || target.includes(m));
+    });
+  });
+
+  protected readonly reviewSummary = computed(() => {
+    const c = this.car();
+    if (!c) return null;
+    return this.aiAssistant.summarizeCarReviews(this.allReviews(), c.modelName);
+  });
 
   protected readonly formatINR = formatINR;
   protected readonly getCategoryDisplay = getCategoryDisplay;
@@ -59,6 +81,10 @@ export class CarDetailsPage implements OnInit, OnDestroy {
           this.error.set('Vehicle not found in the live showroom fleet.');
           this.loading.set(false);
         },
+      });
+      this.api.getReviews('Approved').subscribe({
+        next: (list) => this.allReviews.set(list),
+        error: () => {},
       });
     });
   }

@@ -1,8 +1,9 @@
 .footer {
-  background: #ffffff;
+  background: rgba(10, 14, 23, 0.85);
+  backdrop-filter: blur(16px);
   color: var(--text-secondary);
   margin-top: auto;
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .footer-grid {
@@ -24,14 +25,14 @@
   font-size: 22px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: #0f172a;
+  color: #ffffff;
 }
 
 .f-sub {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.22em;
-  color: #1c69d4;
+  color: var(--neon-cyan);
 }
 
 .f-desc {
@@ -46,7 +47,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: #0f172a;
+  color: #ffffff;
   margin-bottom: 14px;
 }
 
@@ -66,7 +67,7 @@
 }
 
 .footer li a:hover {
-  color: #1c69d4;
+  color: var(--neon-cyan);
 }
 
 .hub-list li {
@@ -75,7 +76,7 @@
 }
 
 .footer-bottom {
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   padding: 18px 0;
   font-size: 12.5px;
   color: var(--text-muted);
@@ -96,7 +97,7 @@
 }
 
 .bottom-links a:hover {
-  color: #0f172a;
+  color: #ffffff;
 }
 
 @media (max-width: 900px) {

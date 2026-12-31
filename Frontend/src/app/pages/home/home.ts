@@ -18,6 +18,9 @@ import {
 interface SpotlightSlot {
   label: string;
   match: string;
+  transparentImage: string;
+  accent: string;
+  accentRgb: string;
   tagline: string;
   fallbackEngine: string;
 }
@@ -45,6 +48,9 @@ export class Home implements OnInit {
     {
       label: '1. XM Flagship Hybrid',
       match: 'xm',
+      transparentImage: '/cars/xm-car.png',
+      accent: '#3CA0FF',
+      accentRgb: '60, 160, 255',
       tagline:
         'An electrified V8 powerhouse sculpted exclusively by BMW M — pairing commanding presence with plug-in hybrid velocity and bespoke lounge luxury.',
       fallbackEngine: '4.4L V8 M TwinPower Turbo + Electric Motor',
@@ -52,6 +58,9 @@ export class Home implements OnInit {
     {
       label: '2. i5 M60 Electric',
       match: 'i5 m60',
+      transparentImage: '/cars/i5-car.png',
+      accent: '#00BEFF',
+      accentRgb: '0, 190, 255',
       tagline:
         'All-electric M performance executive sedan engineered with dual-motor xDrive traction, adaptive suspension, and instant whisper-quiet acceleration.',
       fallbackEngine: 'Dual BMW eDrive Electric Motors (AWD)',
@@ -59,6 +68,9 @@ export class Home implements OnInit {
     {
       label: '3. 7 Series Sedan',
       match: '7 series',
+      transparentImage: '/cars/7-series-car.png',
+      accent: '#D6AA5A',
+      accentRgb: '214, 170, 90',
       tagline:
         'The flagship sanctuary of modern luxury featuring executive lounge seating, iconic illuminated kidney grille, and effortless inline-6 refinement.',
       fallbackEngine: '3.0L BMW TwinPower Turbo Inline-6 Mild Hybrid',
@@ -66,6 +78,9 @@ export class Home implements OnInit {
     {
       label: '4. M8 Competition Coupe',
       match: 'm8 competition',
+      transparentImage: '/cars/m8-car.png',
+      accent: '#EB323C',
+      accentRgb: '235, 50, 60',
       tagline:
         'Pure grand-touring motorsport drama driven by a hand-built twin-turbo V8, M xDrive precision, and unmistakable coupé proportions.',
       fallbackEngine: '4.4L M TwinPower Turbo V8',
@@ -73,6 +88,7 @@ export class Home implements OnInit {
   ];
 
   protected readonly activeSpotlightIndex = signal(0);
+  protected readonly spotlightDirection = signal<'next' | 'prev'>('next');
   protected readonly specsModalCar = signal<Car | null>(null);
 
   protected readonly activeSpotlightSlot = computed(
@@ -115,7 +131,7 @@ export class Home implements OnInit {
       title: 'i-Series Electric',
       value: 'Electric',
       subtitle: 'iX1, iX3, iX xDrive40 & i5 M60 EV.',
-      image: '/images/BMWi5M60.jpg',
+      image: '/images/bmwi5m60.jpg',
       countLabel: 'Zero-Emission Power',
     },
   ];
@@ -136,8 +152,10 @@ export class Home implements OnInit {
   protected readonly getCategoryBadgeClass = getCategoryBadgeClass;
   protected readonly resolveCarImage = resolveCarImage;
   protected readonly onCarImgError = onCarImgError;
+  private preloadedSpotlightImages: HTMLImageElement[] = [];
 
   ngOnInit(): void {
+    this.preloadSpotlightImages();
     this.api.getCars().subscribe({
       next: (cars) => {
         this.allCars.set(cars);
@@ -151,16 +169,21 @@ export class Home implements OnInit {
   }
 
   protected selectSpotlight(index: number): void {
+    const current = this.activeSpotlightIndex();
+    if (index === current) return;
+    this.spotlightDirection.set(index > current ? 'next' : 'prev');
     this.activeSpotlightIndex.set(index);
   }
 
   protected prevSpotlight(): void {
+    this.spotlightDirection.set('prev');
     this.activeSpotlightIndex.update(
       (i) => (i - 1 + this.spotlightSlots.length) % this.spotlightSlots.length
     );
   }
 
   protected nextSpotlight(): void {
+    this.spotlightDirection.set('next');
     this.activeSpotlightIndex.update((i) => (i + 1) % this.spotlightSlots.length);
   }
 
@@ -169,6 +192,30 @@ export class Home implements OnInit {
       this.compareStore.toggle(car._id);
     }
     this.router.navigate(['/compare']);
+  }
+
+  private preloadSpotlightImages(): void {
+    if (typeof Image === 'undefined') return;
+    this.preloadedSpotlightImages = this.spotlightSlots.map((slot) => {
+      const img = new Image();
+      img.src = slot.transparentImage;
+      return img;
+    });
+  }
+
+  protected spotlightImageSrc(): string {
+    return this.activeSpotlightSlot().transparentImage;
+  }
+
+  protected onSpotlightImgError(event: Event, car: Car): void {
+    const img = event.target as HTMLImageElement | null;
+    if (!img) return;
+    if (!img.dataset['spotlightFallback']) {
+      img.dataset['spotlightFallback'] = 'true';
+      img.src = resolveCarImage(car.imageUrl);
+      return;
+    }
+    onCarImgError(event);
   }
 
   protected shortAccel(accel?: string): string {

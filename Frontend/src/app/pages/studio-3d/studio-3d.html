@@ -32,85 +32,23 @@
 
     @if (selectedCar(); as car) {
       <div class="s3d-status-chip">
-        <span class="s3d-dot" [class.ok]="selectedHas3d()"></span>
+        <span class="s3d-dot" [class.ok]="!modelLoading() && !modelLoadError()"></span>
         <span>
-          {{
-            selectedHas3d()
-              ? (loadedFromCache() ? '3D Ready · Cached' : '3D Studio Ready')
-              : '3D Not Available'
-          }}
+          @if (modelLoading()) {
+            Switching model…@if (loadProgress() > 0) { {{ loadProgress() }}% }
+          } @else if (modelLoadError()) {
+            {{ modelLoadError() }}
+          } @else if (usingFallbackModel()) {
+            Preview: BMW M8 Chassis
+          } @else if (loadedFromCache()) {
+            3D Ready · Cached
+          } @else {
+            3D Studio Ready
+          }
         </span>
       </div>
     }
   </div>
-
-  <!-- Loading Spinner + Progress Bar Overlay -->
-  @if (modelLoading()) {
-    <div class="s3d-overlay" role="status" aria-live="polite">
-      <div class="s3d-loader-card">
-        <div class="s3d-spinner"></div>
-        <strong>Loading {{ activeModelLabel() || 'BMW 3D Model' }}…</strong>
-        <div class="s3d-prog-track" aria-hidden="true">
-          <div class="s3d-prog-fill" [style.width.%]="loadProgress() || 12"></div>
-        </div>
-        <span class="mono">{{ loadProgress() > 0 ? loadProgress() + '% downloaded' : 'Preparing architectural lighting…' }}</span>
-      </div>
-    </div>
-  }
-
-  <!-- 3D Model Not Available Overlay Card (Never leaves previous car mesh on screen) -->
-  @if (modelUnavailable() && !modelLoading()) {
-    <div class="s3d-overlay s3d-missing">
-      <div class="s3d-miss-card">
-        @if (selectedCar(); as car) {
-          <img
-            [src]="resolveCarImage(car.imageUrl)"
-            [alt]="car.modelName"
-            class="s3d-miss-thumb"
-            (error)="onCarImgError($event)"
-          />
-          <div class="s3d-miss-body">
-            <span class="badge-3d-unavailable">3D Model Not Available</span>
-            <h3>{{ car.modelName }}</h3>
-            <div class="s3d-miss-specs mono">
-              <span>{{ formatINR(car.price) }}</span>
-              @if (car.power) { <span>&middot; {{ car.power }}</span> }
-              @if (car.acceleration) { <span>&middot; {{ car.acceleration }}</span> }
-              @if (car.topSpeed) { <span>&middot; {{ car.topSpeed }}</span> }
-            </div>
-            <p>
-              3D view is currently not available for this model. You can still view specs,
-              calculate On-Road Price, or book a Test Drive.
-            </p>
-            @if (modelLoadError()) {
-              <span class="s3d-err-sub mono">{{ modelLoadError() }}</span>
-            }
-            <div class="s3d-miss-actions">
-              <a [routerLink]="['/cars', car._id]" class="btn btn-primary btn-sm">
-                Specs &amp; On-Road Price
-              </a>
-              @if (settings.enableTestDriveBookings()) {
-                <a routerLink="/test-drive" [queryParams]="{ carId: car._id }" class="btn btn-outline btn-sm">
-                  Book Test Drive
-                </a>
-              }
-              @if (auth.isAdmin()) {
-                <a routerLink="/admin/cars" class="btn btn-outline btn-sm">Open Manage Cars</a>
-              }
-              @if (modelLoadError()) {
-                <button type="button" class="btn btn-outline btn-sm" (click)="retryLoad()">Retry Load</button>
-              }
-            </div>
-          </div>
-        } @else {
-          <div class="s3d-miss-body">
-            <span class="badge-3d-unavailable">3D Model Not Available</span>
-            <p>Select a BMW model marked <strong>[3D Available]</strong> to explore it in 3D.</p>
-          </div>
-        }
-      </div>
-    </div>
-  }
 
   <!-- Bottom-Left Stacked Floating Pill Controls (Frosted White) -->
   <div class="s3d-left-dock">
@@ -226,6 +164,41 @@
 
     <!-- Scrollable Options -->
     <div class="s3d-panel-scroll">
+      <!-- 0. Ask AI Style Presets (zero voice/mic) -->
+      <section class="s3d-sec s3d-ai-sec" aria-label="Ask AI Style">
+        <div class="s3d-sec-head">
+          <h3>Ask AI Style</h3>
+          <span>One-Click Look</span>
+        </div>
+        <div class="s3d-ai-row">
+          <input
+            type="text"
+            class="s3d-ai-input"
+            [(ngModel)]="aiStyleQuery"
+            placeholder='e.g. "Stealth dark" or "Royal luxury"'
+            (keyup.enter)="applyAiStyle()"
+          />
+          <button type="button" class="s3d-ai-go" (click)="applyAiStyle()" [disabled]="!aiStyleQuery.trim()">
+            Apply
+          </button>
+        </div>
+        <div class="s3d-ai-chips">
+          @for (preset of aiStylePresets; track preset.id) {
+            <button
+              type="button"
+              class="s3d-ai-chip"
+              [class.active]="appliedAiStyle()?.id === preset.id"
+              (click)="applyAiStyle(preset)"
+            >
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+        @if (appliedAiStyle(); as st) {
+          <p class="s3d-ai-note"><strong>{{ st.label }}:</strong> {{ st.reason }}</p>
+        }
+      </section>
+
       <!-- 1. Exterior Color -->
       <section class="s3d-sec">
         <div class="s3d-sec-head">
@@ -348,7 +321,7 @@
       </div>
       <div class="s3d-sum-row" style="margin-top: -2px">
         <span>Booking Token</span>
-        <strong class="tabular" style="color: #1c69d4">{{ formatINR(selectedCar()?.tokenAmount ?? 100000) }}</strong>
+        <strong class="tabular" style="color: #00d2ff">{{ formatINR(selectedCar()?.tokenAmount ?? 100000) }}</strong>
       </div>
 
       @if (selectedCar(); as car) {

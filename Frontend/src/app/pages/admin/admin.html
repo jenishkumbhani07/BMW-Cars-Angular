@@ -1132,7 +1132,7 @@
         <div class="modal-footer adm-modal-foot" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
           @if (confirmRemove3d()) {
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-              <span class="adm-muted text-sm" style="color:#991b1b">Remove 3D model for {{ mCar.modelName }}?</span>
+              <span class="adm-muted text-sm" style="color:#fca5a5">Remove 3D model for {{ mCar.modelName }}?</span>
               <button
                 type="button"
                 class="adm-btn-sm adm-del"
@@ -1176,7 +1176,7 @@
         <button type="button" class="adm-modal-x" (click)="deleteCarTarget.set(null)">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="color: #475569">Remove <strong>{{ target.name }}</strong> from the shared MongoDB fleet?</p>
+        <p style="color: #cbd5e1">Remove <strong>{{ target.name }}</strong> from the shared MongoDB fleet?</p>
       </div>
       <div class="modal-footer adm-modal-foot">
         <button type="button" class="adm-btn-ghost" (click)="deleteCarTarget.set(null)">Cancel</button>
@@ -1195,7 +1195,7 @@
         <button type="button" class="adm-modal-x" (click)="cancelPendingConfirm()">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="color: #475569; margin: 0; line-height: 1.55">{{ pc.message }}</p>
+        <p style="color: #cbd5e1; margin: 0; line-height: 1.55">{{ pc.message }}</p>
       </div>
       <div class="modal-footer adm-modal-foot">
         <button type="button" class="adm-btn-ghost" (click)="cancelPendingConfirm()">Cancel</button>

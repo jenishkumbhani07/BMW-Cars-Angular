@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
+import { onCarImgError } from '../../../models/bmw.models';
 
 @Component({
   selector: 'app-register',
@@ -12,6 +13,7 @@ import { AuthService } from '../../../services/auth.service';
 export class Register {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly onCarImgError = onCarImgError;
 
   protected name = '';
   protected email = '';

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../services/api.service';
+import { AiAssistantService, ServiceDiagnosis } from '../../services/ai-assistant.service';
 import { AuthService } from '../../services/auth.service';
 import {
   Car,
@@ -18,6 +19,7 @@ import {
 })
 export class ServicesPage implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly aiAssistant = inject(AiAssistantService);
   private readonly auth = inject(AuthService);
 
   protected readonly packages = SERVICE_PACKAGES;
@@ -38,6 +40,15 @@ export class ServicesPage implements OnInit {
   protected phone = '';
   protected odometer = '';
   protected notes = '';
+
+  protected issueDescription = '';
+  protected readonly diagnosis = signal<ServiceDiagnosis | null>(null);
+  protected readonly issueExamples = [
+    'AC cooling kam hai',
+    'brake se awaz aa rahi hai',
+    'EV battery range low',
+    'oil change and routine checkup',
+  ];
 
   protected readonly submitting = signal(false);
   protected readonly error = signal('');
@@ -66,6 +77,18 @@ export class ServicesPage implements OnInit {
   protected onPackageChange(): void {
     const found = this.packages.find((p) => p.name === this.servicePackage);
     if (found) this.estimatedCost = found.cost;
+  }
+
+  protected runDiagnosis(example?: string): void {
+    if (example !== undefined) this.issueDescription = example;
+    const res = this.aiAssistant.diagnoseServiceIssue(this.issueDescription);
+    this.diagnosis.set(res);
+    if (res) {
+      this.pickPackage(res.packageName, res.estimatedCost);
+      if (!this.notes.trim()) {
+        this.notes = `Reported issue: ${this.issueDescription.trim()} (AI Suggested: ${res.recommendedType})`;
+      }
+    }
   }
 
   protected submit(): void {

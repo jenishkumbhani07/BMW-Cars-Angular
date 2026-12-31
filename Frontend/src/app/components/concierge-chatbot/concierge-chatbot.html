@@ -7,8 +7,8 @@
         <div class="cb-head-info">
           <span class="cb-online-dot"></span>
           <div>
-            <strong>BMW Concierge AI</strong>
-            <span>Live Fleet Assistant</span>
+            <strong>AI Car Advisor</strong>
+            <span>Live Fleet Matchmaker</span>
           </div>
         </div>
         <div class="cb-head-btns">
@@ -33,11 +33,21 @@
                     <div class="cb-car-card">
                       <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
                       <div class="cb-car-info">
-                        <strong>{{ car.modelName }}</strong>
-                        <span class="cb-car-price tabular">{{ formatINR(car.price) }}</span>
-                        <span class="cb-car-sub">{{ car.category }}@if (car.power) { &middot; {{ car.power }} }</span>
+                        <div class="cb-car-head-line">
+                          <strong>{{ car.modelName }}</strong>
+                          @if (car.matchPct) {
+                            <span class="cb-match-pill">{{ car.matchPct }}%</span>
+                          }
+                        </div>
+                        <span class="cb-car-price tabular">
+                          {{ formatINR(car.price) }}@if (car.estimatedEmi) { &middot; {{ car.estimatedEmi }} }
+                        </span>
+                        <span class="cb-car-sub">{{ car.reason || (car.category + (car.power ? ' · ' + car.power : '')) }}</span>
+                        <div class="cb-car-actions">
+                          <a [routerLink]="['/cars', car._id]" class="cb-view-btn" (click)="closeChat()">View Details</a>
+                          <a routerLink="/3d-studio" [queryParams]="{ carId: car._id }" class="cb-view-btn cb-3d-btn" (click)="closeChat()">3D Studio</a>
+                        </div>
                       </div>
-                      <a [routerLink]="['/cars', car._id]" class="cb-view-btn" (click)="closeChat()">View Car</a>
                     </div>
                   }
                 </div>
@@ -96,17 +106,18 @@
     type="button"
     class="cb-fab"
     (click)="toggleOpen()"
-    title="BMW Concierge"
-    aria-label="Open BMW Concierge"
+    title="AI Car Advisor"
+    aria-label="Open AI Car Advisor"
     [class.open]="isOpen()"
   >
     @if (isOpen()) {
       <span class="cb-fab-x">&times;</span>
     } @else {
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
         <path d="M12 7v2M12 13v.01M9 10h.01M15 10h.01"></path>
       </svg>
+      <span class="cb-fab-label">AI Advisor</span>
     }
   </button>
 </div>

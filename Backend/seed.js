@@ -16,7 +16,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed Steptronic',
     horsepower: 258,
-    image: '/images/bmw-3-series.jpg',
+    image: '/images/bmw4sedan.jpg',
     description:
       'Extended wheelbase executive sport sedan offering rear-seat lounge comfort, TwinPower Turbo agility, and BMW Curved Display.',
     stock: 9,
@@ -32,7 +32,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed Automatic',
     horsepower: 255,
-    image: '/images/bmw-5-series.jpg',
+    image: '/images/bmw7sedan.jpg',
     description:
       'Next-generation long-wheelbase business athlete blending mild-hybrid precision, iconic illuminated kidney grille, and vegan Veganza upholstery.',
     stock: 7,
@@ -48,7 +48,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed Steptronic',
     horsepower: 375,
-    image: '/images/bmw-7-series.jpg',
+    image: '/images/bmw7sedan.jpg',
     description:
       'The pinnacle of flagship luxury featuring the 31.3-inch 8K BMW Theatre Screen, Automatic Doors, Crystal Headlights, and air suspension.',
     stock: 4,
@@ -64,7 +64,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '7-Speed Steptronic DCT',
     horsepower: 134,
-    image: '/images/bmw-x1.jpg',
+    image: '/images/bmwx1sdrive18i.jpg',
     description:
       'Versatile compact Sports Activity Vehicle engineered for city confidence with panoramic glass roof, Parking Assistant, and intuitive iDrive 9.',
     stock: 12,
@@ -80,7 +80,7 @@ const BMW_MODELS = [
     fuelType: 'Diesel',
     transmission: '8-Speed Steptronic',
     horsepower: 190,
-    image: '/images/bmw-x3.jpg',
+    image: '/images/bmwx3xdrive.jpg',
     description:
       'Dynamic midsize luxury SUV with intelligent xDrive all-wheel drive, adaptive suspension, and effortless long-distance grand touring efficiency.',
     stock: 8,
@@ -96,7 +96,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed Steptronic',
     horsepower: 375,
-    image: '/images/bmw-x5.jpg',
+    image: '/images/bmwx7sdrive40i.jpg',
     description:
       'The original Sports Activity Vehicle elevated with 48V mild-hybrid inline-6 power, two-axle air suspension, and CraftedClarity glass controls.',
     stock: 6,
@@ -112,7 +112,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed Steptronic',
     horsepower: 375,
-    image: '/images/bmw-x7.jpg',
+    image: '/images/bmwx7sdrive40i.jpg',
     description:
       'Commanding three-row flagship SUV with split-headlight architecture, Sky Lounge panoramic roof, captain seats, and Bowers & Wilkins audio.',
     stock: 5,
@@ -128,7 +128,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed M Steptronic',
     horsepower: 473,
-    image: '/images/bmw-m2.jpg',
+    image: '/images/bmwm2.jpg',
     description:
       'Pure rear-wheel-drive M essence distilled into a muscular compact coupe with a 3.0L TwinPower Turbo inline-six and Active M Differential.',
     stock: 3,
@@ -144,7 +144,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed M Steptronic',
     horsepower: 369,
-    image: '/images/bmw-m340i.jpg',
+    image: '/images/bmwm3competition.jpg',
     description:
       'Everyday performance icon tuned by BMW M with adaptive M suspension, M Sport exhaust, and blistering all-weather xDrive launches.',
     stock: 6,
@@ -160,7 +160,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed M Steptronic',
     horsepower: 523,
-    image: '/images/bmw-m4.jpg',
+    image: '/images/bmwm3competition.jpg',
     description:
       'Track-honed coupe featuring M xDrive, carbon-fibre roof, forged M light-alloy wheels, and relentless high-revving twin-turbo performance.',
     stock: 3,
@@ -176,7 +176,7 @@ const BMW_MODELS = [
     fuelType: 'Petrol',
     transmission: '8-Speed M Steptronic',
     horsepower: 617,
-    image: '/images/bmw-m8.jpg',
+    image: '/images/bmwm8competitioncoupe.jpg',
     description:
       'Flagship V8 grand tourer delivering supercar velocity with a 4.4L M TwinPower Turbo engine, carbon ceramic brakes, and bespoke Merino leather.',
     stock: 2,
@@ -192,7 +192,7 @@ const BMW_MODELS = [
     fuelType: 'Electric',
     transmission: 'Single-Speed Automatic',
     horsepower: 281,
-    image: '/images/bmw-i4.jpg',
+    image: '/images/bmwi5m60.jpg',
     description:
       'All-electric Gran Coupe uniting zero-emission serenity, low-center-of-gravity handling, DC fast charging, and up to 483 km WLTP range.',
     stock: 8,
@@ -208,7 +208,7 @@ const BMW_MODELS = [
     fuelType: 'Electric',
     transmission: 'Single-Speed Automatic',
     horsepower: 516,
-    image: '/images/bmw-ix.jpg',
+    image: '/images/bmwixxdrive40.jpg',
     description:
       'Visionary electric flagship SAV built on a carbon-cage architecture with Shy Tech interior, dual-motor AWD, and up to 635 km range.',
     stock: 4,
@@ -224,7 +224,7 @@ const BMW_MODELS = [
     fuelType: 'Electric',
     transmission: 'Single-Speed Automatic',
     horsepower: 536,
-    image: '/images/bmw-i7.jpg',
+    image: '/images/bmwi5m60.jpg',
     description:
       'Whisper-quiet all-electric luxury flagship with dual eDrive motors, IconicSounds Electric by Hans Zimmer, and 625 km WLTP range.',
     stock: 3,

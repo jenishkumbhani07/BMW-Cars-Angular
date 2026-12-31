@@ -48,6 +48,31 @@
           <p class="text-muted">Use the dropdowns above to compare specifications side by side.</p>
         </div>
       } @else {
+        @if (aiVerdict(); as verdict) {
+          <section class="card ai-verdict-card" aria-label="AI Simple Summary">
+            <div class="m-stripe"></div>
+            <div class="ai-verdict-body">
+              <div class="ai-verdict-top">
+                <div>
+                  <span class="ai-eyebrow">AI SIMPLE SUMMARY</span>
+                  <h2>{{ verdict.headline }}</h2>
+                </div>
+                <span class="ai-diff-pill tabular">{{ verdict.priceDiffLabel }}</span>
+              </div>
+              <p class="ai-verdict-text">{{ verdict.summary }}</p>
+              @if (verdict.badges.length) {
+                <div class="ai-badge-row">
+                  @for (b of verdict.badges; track b.label) {
+                    <span class="ai-win-pill">
+                      <strong>{{ b.label }}:</strong> {{ b.winner }}
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+
         <div class="card table-wrap compare-table-card">
           <table class="compare-table">
             <thead>

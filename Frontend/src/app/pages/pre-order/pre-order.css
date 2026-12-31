@@ -1,172 +1,20 @@
-.booking-layout {
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  gap: 28px;
-  align-items: start;
-}
-
-.preview-sticky {
-  position: sticky;
-  top: 90px;
-}
-
-.preview-card {
-  overflow: hidden;
-  position: sticky;
-  top: 90px;
-}
-
-.preview-img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  background: #e8edf2;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.preview-body {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.price-box {
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.price-box > div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13.5px;
-  color: #475569;
-}
-
-.price-box strong {
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-}
-
-.token-row {
-  padding-top: 8px;
-  border-top: 1px dashed rgba(15, 23, 42, 0.16);
-  color: #1c69d4 !important;
-}
-
-.token-row strong {
-  color: #1c69d4;
-}
-
-.confirm-card {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 40px 34px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  box-shadow: var(--shadow-md);
-}
-
-.confirm-icon {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: var(--success-bg);
-  color: var(--success);
-  border: 2px solid var(--success-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.ref-box {
-  width: 100%;
-  padding: 18px 20px;
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  color: #0f172a;
-  border-radius: 12px;
-  margin-top: 8px;
-}
-
-.ref-label {
-  display: block;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: #1c69d4;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
-.ref-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.ref-code {
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-}
-
-.confirm-summary {
-  width: 100%;
-  margin: 8px 0 12px;
-  padding: 16px 20px;
-  background: #f8fafc;
-  border: 1px solid rgba(15, 23, 42, 0.09);
-  border-radius: 12px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  text-align: left;
-}
-
-.confirm-summary > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 13.5px;
-}
-
-.confirm-summary > div > span:first-child {
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #64748b;
-  font-weight: 700;
-}
-
-.confirm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
-}
-
-@media (max-width: 900px) {
-  .booking-layout {
-    grid-template-columns: 1fr;
-  }
-  .preview-sticky,
-  .preview-card {
-    position: static;
-  }
-  .confirm-summary {
-    grid-template-columns: 1fr;
-  }
-}
+.booking-layout { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 28px; align-items: start; }
+.preview-sticky, .preview-card { overflow: hidden; position: sticky; top: 96px; }
+.preview-img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #0a0e17; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.preview-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.price-box { background: rgba(10, 14, 23, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.price-box > div { display: flex; justify-content: space-between; font-size: 13.5px; color: #cbd5e1; }
+.price-box strong { color: #ffffff; font-variant-numeric: tabular-nums; }
+.token-row { padding-top: 8px; border-top: 1px dashed rgba(255, 255, 255, 0.2); color: #00d2ff !important; }
+.token-row strong { color: #00d2ff; }
+.confirm-card { max-width: 640px; margin: 0 auto; padding: 40px 34px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: var(--shadow-md); }
+.confirm-icon { width: 58px; height: 58px; border-radius: 50%; background: var(--success-bg); color: var(--success); border: 2px solid var(--success-border); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; }
+.ref-box { width: 100%; padding: 18px 20px; background: rgba(0, 102, 255, 0.14); border: 1px solid rgba(0, 210, 255, 0.35); color: #ffffff; border-radius: 12px; margin-top: 8px; }
+.ref-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: #d4af37; font-weight: 700; margin-bottom: 6px; }
+.ref-row { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ref-code { font-size: 1.45rem; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+.confirm-summary { width: 100%; margin: 8px 0 12px; padding: 16px 20px; background: rgba(10, 14, 23, 0.72); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; text-align: left; }
+.confirm-summary > div { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: #ffffff; }
+.confirm-summary > div > span:first-child { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+@media (max-width: 900px) { .booking-layout { grid-template-columns: 1fr; } .preview-sticky, .preview-card { position: static; } .confirm-summary { grid-template-columns: 1fr; } }

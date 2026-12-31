@@ -114,6 +114,44 @@
           <p>Loading your live BMW bookings…</p>
         </div>
       } @else {
+        <!-- AI Delivery Assistant -->
+        <section class="card ai-deliv-card" aria-label="AI Delivery Assistant">
+          <div class="m-stripe"></div>
+          <div class="ai-deliv-body">
+            <span class="ai-deliv-eyebrow">AI DELIVERY ASSISTANT</span>
+            <h3>Ask about your order or delivery timeline</h3>
+            <div class="ai-deliv-row">
+              <input
+                type="text"
+                class="form-control"
+                name="aiOrderQ"
+                [(ngModel)]="aiOrderQuestion"
+                placeholder='e.g. "Meri car kab aayegi?" or "What is my order status?"'
+                (keyup.enter)="askDeliveryAssistant()"
+              />
+              <button type="button" class="btn btn-primary" (click)="askDeliveryAssistant()" [disabled]="!aiOrderQuestion.trim()">
+                Ask AI
+              </button>
+            </div>
+            <div class="ai-deliv-chips">
+              @for (p of aiOrderPrompts; track p) {
+                <button type="button" class="ai-deliv-chip" (click)="askDeliveryAssistant(p)">{{ p }}</button>
+              }
+            </div>
+            @if (aiOrderReply(); as rep) {
+              <div class="ai-deliv-answer">
+                <div class="ai-deliv-ans-head">
+                  <strong>{{ rep.answer }}</strong>
+                  @if (rep.status) {
+                    <span class="status-pill" [class]="getStatusClass(rep.status)">{{ rep.status }}</span>
+                  }
+                </div>
+                <p class="text-sm text-muted">{{ rep.nextStep }}</p>
+              </div>
+            }
+          </div>
+        </section>
+
         <section>
           <div class="block-head">
             <h2>My Pre-Orders ({{ bookings().length }})</h2>

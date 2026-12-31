@@ -85,7 +85,7 @@
               </div>
               <div>
                 <span class="photo-lbl">Booking Token</span>
-                <strong class="tabular" style="font-size: 1.05rem; color: #1c69d4">{{ formatINR(c.tokenAmount ?? 100000) }}</strong>
+                <strong class="tabular" style="font-size: 1.05rem; color: #00d2ff">{{ formatINR(c.tokenAmount ?? 100000) }}</strong>
               </div>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
@@ -148,6 +148,73 @@
                 }
               </div>
             </div>
+          }
+        </section>
+
+        <!-- Owner Reviews & AI Summary -->
+        <section class="card card-padded" aria-label="Owner Reviews and AI Summary">
+          <div class="rev-head-row">
+            <div>
+              <span class="eyebrow" style="margin-bottom: 4px">Verified Ownership</span>
+              <h2>Owner Reviews</h2>
+            </div>
+            <a routerLink="/reviews" class="btn btn-outline btn-sm">Write / View All Reviews</a>
+          </div>
+
+          @if (reviewSummary(); as sum) {
+            <div class="ai-rev-card">
+              <div class="m-stripe"></div>
+              <div class="ai-rev-body">
+                <div class="ai-rev-top">
+                  <div>
+                    <span class="ai-rev-tag">AI SUMMARY</span>
+                    <strong>{{ sum.avgRating }}/5 Avg Rating &middot; {{ sum.total }} Review{{ sum.total === 1 ? '' : 's' }}</strong>
+                  </div>
+                  <span
+                    class="ai-rev-pct"
+                    [class.is-pos]="sum.tone === 'positive'"
+                    [class.is-neu]="sum.tone === 'neutral'"
+                    [class.is-neg]="sum.tone === 'negative'"
+                  >
+                    {{ sum.positivePct }}% Positive
+                  </span>
+                </div>
+                <div class="ai-rev-cols">
+                  <div>
+                    <span class="ai-rev-col-lbl pro">What Owners Love (Pros)</span>
+                    <ul>
+                      @for (p of sum.pros; track p) {
+                        <li>{{ p }}</li>
+                      }
+                    </ul>
+                  </div>
+                  <div>
+                    <span class="ai-rev-col-lbl con">Things to Note (Cons)</span>
+                    <ul>
+                      @for (n of sum.cons; track n) {
+                        <li>{{ n }}</li>
+                      }
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="owner-rev-list">
+              @for (r of modelReviews(); track r._id) {
+                <article class="owner-rev-item">
+                  <div class="owner-rev-top">
+                    <strong>{{ r.userName }}</strong>
+                    <span class="owner-stars">{{ '★'.repeat(r.rating) }}{{ '☆'.repeat(5 - r.rating) }}</span>
+                  </div>
+                  <p>{{ r.reviewText }}</p>
+                </article>
+              }
+            </div>
+          } @else {
+            <p class="text-sm text-muted" style="margin-top: 8px">
+              No approved owner reviews yet for {{ c.modelName }}. Be the first to share your driving impressions!
+            </p>
           }
         </section>
       </div>

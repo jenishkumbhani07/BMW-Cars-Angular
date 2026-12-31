@@ -148,14 +148,15 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
     .mm-card {
       position: relative;
       overflow: hidden;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: rgba(18, 24, 38, 0.65);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 18px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
     }
     .mm-m-stripe {
       height: 3px;
-      background: linear-gradient(90deg, #0066b1 0%, #1c69d4 50%, #e31837 100%);
+      background: linear-gradient(90deg, #0066ff 0%, #00d2ff 50%, #e31837 100%);
     }
     .mm-inner {
       padding: 28px;
@@ -175,38 +176,39 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       font-size: 10.5px;
       font-weight: 800;
       letter-spacing: 0.16em;
-      color: #0066b1;
+      color: #d4af37;
       margin-bottom: 6px;
     }
     .mm-head h2 {
       margin: 0;
       font-size: clamp(1.45rem, 2.3vw, 1.95rem);
       font-weight: 800;
-      color: #0f172a;
+      color: #ffffff;
       text-transform: uppercase;
       letter-spacing: -0.02em;
     }
     .mm-sub {
       margin: 6px 0 0;
       font-size: 14px;
-      color: #475569;
+      color: #94a3b8;
       max-width: 680px;
     }
     .mm-compare-btn {
       padding: 8px 14px;
       border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #0f172a;
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      background: rgba(0, 102, 255, 0.14);
+      color: #38bdf8;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
     }
     .mm-compare-btn:hover {
-      background: #0f172a;
-      border-color: #0f172a;
+      background: linear-gradient(135deg, #1e40af, #0066ff);
+      border-color: rgba(0, 210, 255, 0.55);
       color: #ffffff;
+      box-shadow: 0 0 15px rgba(0, 102, 255, 0.4);
     }
     .mm-form {
       display: flex;
@@ -218,30 +220,36 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       min-width: 240px;
       padding: 12px 16px;
       border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(8, 11, 17, 0.65);
+      color: #f8fafc;
       font-size: 14px;
       outline: none;
     }
+    .mm-input::placeholder {
+      color: #64748b;
+    }
     .mm-input:focus {
-      background: #ffffff;
-      border-color: #0f172a;
-      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+      background: rgba(8, 11, 17, 0.85);
+      border-color: #00d2ff;
+      box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.15);
     }
     .mm-btn {
       padding: 12px 22px;
       border-radius: 10px;
-      border: none;
-      background: #0f172a;
+      border: 1px solid rgba(0, 210, 255, 0.35);
+      background: linear-gradient(135deg, #1e40af, #0066ff);
       color: #ffffff;
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 0 15px rgba(0, 102, 255, 0.38);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
     .mm-btn:hover:not(:disabled) {
-      background: #1e293b;
+      transform: translateY(-1px);
+      box-shadow: 0 0 22px rgba(0, 210, 255, 0.45);
     }
     .mm-btn:disabled {
       opacity: 0.5;
@@ -255,17 +263,19 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
     .mm-chip {
       padding: 6px 13px;
       border-radius: 999px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
     .mm-chip:hover {
-      border-color: #0f172a;
-      background: #0f172a;
+      border-color: #00d2ff;
+      background: rgba(0, 102, 255, 0.22);
       color: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 210, 255, 0.25);
     }
     .mm-tags-bar {
       display: flex;
@@ -278,7 +288,7 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #64748b;
+      color: #94a3b8;
     }
     .mm-tag {
       display: inline-flex;
@@ -288,24 +298,24 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
-      background: #f1f5f9;
-      color: #334155;
-      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .mm-tag.is-budget {
-      background: #dcfce7;
-      color: #166534;
-      border-color: #86efac;
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
     }
     .mm-tag.is-style {
-      background: #e0f2fe;
-      color: #0369a1;
-      border-color: #7dd3fc;
+      background: rgba(0, 210, 255, 0.14);
+      color: #38bdf8;
+      border-color: rgba(0, 210, 255, 0.35);
     }
     .mm-tag.is-fuel {
-      background: #fef3c7;
-      color: #92400e;
-      border-color: #fcd34d;
+      background: rgba(212, 175, 55, 0.15);
+      color: #fcd34d;
+      border-color: rgba(212, 175, 55, 0.35);
     }
     .mm-tag.is-off {
       opacity: 0.45;
@@ -324,9 +334,9 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
     .mm-fallback {
       padding: 10px 14px;
       border-radius: 10px;
-      background: #fffbeb;
-      border: 1px solid #fcd34d;
-      color: #92400e;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      color: #fcd34d;
       font-size: 12.5px;
     }
     .mm-results {
@@ -343,14 +353,19 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       flex-direction: column;
       border-radius: 14px;
       overflow: hidden;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      background: rgba(8, 11, 17, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .mm-res-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(0, 210, 255, 0.35);
     }
     .mm-media {
       position: relative;
       aspect-ratio: 16 / 10;
-      background: #e8edf2;
+      background: #0e131e;
       overflow: hidden;
     }
     .mm-media img {
@@ -365,17 +380,18 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       right: 10px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: #e0f2fe;
-      color: #0369a1;
-      border: 1px solid #7dd3fc;
+      background: rgba(10, 14, 23, 0.85);
+      color: #38bdf8;
+      border: 1px solid rgba(0, 210, 255, 0.45);
       font-size: 11px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(8px);
     }
     .mm-pct.high {
-      background: #dcfce7;
-      color: #166534;
-      border-color: #86efac;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.5);
     }
     .mm-body {
       padding: 15px 16px 16px;
@@ -394,7 +410,7 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       margin: 0;
       font-size: 1.02rem;
       font-weight: 800;
-      color: #0f172a;
+      color: #ffffff;
       text-transform: uppercase;
       line-height: 1.2;
     }
@@ -405,13 +421,13 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
     .mm-price-col strong {
       display: block;
       font-size: 13.5px;
-      color: #0f172a;
+      color: #ffffff;
     }
     .mm-emi {
       display: block;
       font-size: 11px;
       font-weight: 700;
-      color: #0066b1;
+      color: #00d2ff;
     }
     .mm-spec-grid {
       display: grid;
@@ -419,8 +435,8 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       gap: 6px;
     }
     .mm-spec-grid > div {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 7px;
       padding: 5px 8px;
       display: flex;
@@ -430,12 +446,12 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       font-size: 9.5px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #64748b;
+      color: #94a3b8;
       font-weight: 700;
     }
     .mm-spec-grid strong {
       font-size: 11.5px;
-      color: #0f172a;
+      color: #ffffff;
     }
     .mm-why {
       flex: 1;
@@ -446,13 +462,13 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #334155;
+      color: #d4af37;
       margin-bottom: 3px;
     }
     .mm-reasons {
       margin: 0;
       padding-left: 16px;
-      color: #475569;
+      color: #cbd5e1;
       font-size: 12px;
       line-height: 1.48;
     }
@@ -474,20 +490,23 @@ import { Car, formatINR, onCarImgError, resolveCarImage } from '../../models/bmw
       text-align: center;
     }
     .mm-act-primary {
-      background: #0f172a;
+      background: linear-gradient(135deg, #1e40af, #0066ff);
       color: #ffffff;
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      box-shadow: 0 0 12px rgba(0, 102, 255, 0.3);
     }
     .mm-act-primary:hover {
-      background: #1e293b;
+      box-shadow: 0 0 18px rgba(0, 210, 255, 0.45);
     }
     .mm-act-outline {
-      background: #ffffff;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .mm-act-outline:hover {
-      border-color: #0f172a;
-      background: #f8fafc;
+      border-color: #00d2ff;
+      background: rgba(0, 210, 255, 0.1);
+      color: #ffffff;
     }
     @media (max-width: 1020px) {
       .mm-results.cols-3 {
