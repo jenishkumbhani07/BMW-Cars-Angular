@@ -89,7 +89,7 @@ export class Fleet implements OnInit {
           this.loading.set(false);
         },
         error: () => {
-          this.error.set('Could not load BMW models from http://localhost:5000/api/cars.');
+          this.error.set('Could not load BMW models right now. Please try again shortly.');
           this.loading.set(false);
         },
       });

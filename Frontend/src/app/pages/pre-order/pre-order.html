@@ -3,8 +3,7 @@
     <span class="eyebrow">Priority Build Allocation</span>
     <h1>Pre-Order Your BMW</h1>
     <p>
-      Saved directly to the shared MongoDB Bookings collection (<code>POST /api/bookings</code>) on
-      port 5000 with live stock synchronization.
+      Reserve your preferred BMW model online with priority build allocation and instant confirmation.
     </p>
   </div>
 </section>
@@ -137,7 +136,7 @@
         <form class="card card-padded" (ngSubmit)="submit()">
           <h2 style="margin-bottom: 6px">Reservation Details</h2>
           <p class="text-muted text-sm" style="margin-bottom: 20px">
-            Bookings sync live between Angular and React via MongoDB on port 5000.
+            Select your model, exterior finish, and wheels to lock in your reservation.
           </p>
 
           @if (!settings.enableOnlineBookings()) {

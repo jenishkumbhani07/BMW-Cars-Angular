@@ -88,7 +88,7 @@ export class Tracker implements OnInit {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(err?.error?.message || 'Unable to fetch your bookings from port 5000.');
+        this.error.set(err?.error?.message || 'Unable to load your bookings right now. Please try again shortly.');
         this.loading.set(false);
       },
     });

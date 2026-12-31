@@ -3,8 +3,7 @@
     <span class="eyebrow">Private Driving Experience</span>
     <h1>Book a BMW Test Drive</h1>
     <p>
-      Saved straight to the live MongoDB TestDrives collection shared with the React showroom on
-      port 5000.
+      Schedule a private driving experience at your preferred BMW showroom hub.
     </p>
   </div>
 </section>
@@ -81,7 +80,7 @@
         <form class="card card-padded" (ngSubmit)="submit()">
           <h2 style="margin-bottom: 6px">Schedule Your Session</h2>
           <p class="text-muted text-sm" style="margin-bottom: 20px">
-            Appointments post directly to <code>POST /api/test-drives</code>.
+            Choose your preferred BMW model, date, and showroom location.
           </p>
 
           @if (!settings.enableTestDriveBookings()) {
