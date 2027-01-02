@@ -46,6 +46,11 @@ const carSchema = new mongoose.Schema(
       required: [true, 'Image URL or path is required'],
       trim: true,
     },
+    model3dUrl: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     description: {
       type: String,
       required: [true, 'Description is required'],
