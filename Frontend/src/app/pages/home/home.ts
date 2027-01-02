@@ -13,12 +13,22 @@ import {
   getCategoryDisplay,
   onCarImgError,
   resolveCarImage,
+  sortSpotlightCars,
 } from '../../models/bmw.models';
 
-interface SpotlightSlot {
-  label: string;
+interface SpotlightPreset {
   match: string;
   transparentImage: string;
+  accent: string;
+  accentRgb: string;
+  tagline: string;
+  fallbackEngine: string;
+}
+
+interface SpotlightItem {
+  car: Car;
+  label: string;
+  primaryImage: string;
   accent: string;
   accentRgb: string;
   tagline: string;
@@ -43,10 +53,10 @@ export class Home implements OnInit {
   protected readonly totalModels = signal(0);
   protected readonly inquiryTypes = INQUIRY_TYPES;
 
-  // Featured BMW Flagship Spotlight state
-  protected readonly spotlightSlots: SpotlightSlot[] = [
+  // Optional visual enrichment (transparent PNG + signature accent) for flagship models;
+  // any other car marked Featured by Admin is rendered dynamically using its own photo & category accent.
+  private readonly spotlightPresets: SpotlightPreset[] = [
     {
-      label: '1. XM Flagship Hybrid',
       match: 'xm',
       transparentImage: '/cars/xm-car.png',
       accent: '#3CA0FF',
@@ -56,7 +66,6 @@ export class Home implements OnInit {
       fallbackEngine: '4.4L V8 M TwinPower Turbo + Electric Motor',
     },
     {
-      label: '2. i5 M60 Electric',
       match: 'i5 m60',
       transparentImage: '/cars/i5-car.png',
       accent: '#00BEFF',
@@ -66,7 +75,6 @@ export class Home implements OnInit {
       fallbackEngine: 'Dual BMW eDrive Electric Motors (AWD)',
     },
     {
-      label: '3. 7 Series Sedan',
       match: '7 series',
       transparentImage: '/cars/7-series-car.png',
       accent: '#D6AA5A',
@@ -76,7 +84,6 @@ export class Home implements OnInit {
       fallbackEngine: '3.0L BMW TwinPower Turbo Inline-6 Mild Hybrid',
     },
     {
-      label: '4. M8 Competition Coupe',
       match: 'm8 competition',
       transparentImage: '/cars/m8-car.png',
       accent: '#EB323C',
@@ -91,19 +98,45 @@ export class Home implements OnInit {
   protected readonly spotlightDirection = signal<'next' | 'prev'>('next');
   protected readonly specsModalCar = signal<Car | null>(null);
 
-  protected readonly activeSpotlightSlot = computed(
-    () => this.spotlightSlots[this.activeSpotlightIndex()]
-  );
-
-  protected readonly activeSpotlightCar = computed<Car | null>(() => {
+  protected readonly spotlightItems = computed<SpotlightItem[]>(() => {
     const cars = this.allCars();
-    if (!cars.length) return null;
-    const slot = this.activeSpotlightSlot();
-    return (
-      cars.find((c) => c.modelName.toLowerCase().includes(slot.match)) ||
-      cars[this.activeSpotlightIndex() % cars.length]
-    );
+    if (!cars.length) return [];
+    const featured = sortSpotlightCars(cars.filter((c) => c.isFeatured));
+    const list = featured.length ? featured : cars.slice(0, 4);
+
+    return list.map((car, idx) => {
+      const nameLower = car.modelName.toLowerCase();
+      const preset = this.spotlightPresets.find((p) => nameLower.includes(p.match));
+      const accentMeta = preset
+        ? { accent: preset.accent, accentRgb: preset.accentRgb }
+        : this.getCategoryAccent(car.category);
+
+      return {
+        car,
+        label: `${idx + 1}. ${car.modelName}`,
+        primaryImage: preset?.transparentImage || resolveCarImage(car.imageUrl),
+        accent: accentMeta.accent,
+        accentRgb: accentMeta.accentRgb,
+        tagline:
+          car.tagline?.trim() ||
+          preset?.tagline ||
+          car.description?.trim() ||
+          'Engineered in Munich for precision, luxury, and sheer driving pleasure.',
+        fallbackEngine: preset?.fallbackEngine || car.fuelType || 'BMW TwinPower Turbo',
+      };
+    });
   });
+
+  protected readonly activeSpotlightItem = computed<SpotlightItem | null>(() => {
+    const items = this.spotlightItems();
+    if (!items.length) return null;
+    const idx = Math.min(Math.max(this.activeSpotlightIndex(), 0), items.length - 1);
+    return items[idx];
+  });
+
+  protected readonly activeSpotlightCar = computed<Car | null>(
+    () => this.activeSpotlightItem()?.car || null
+  );
 
   protected readonly categories = [
     {
@@ -155,17 +188,27 @@ export class Home implements OnInit {
   private preloadedSpotlightImages: HTMLImageElement[] = [];
 
   ngOnInit(): void {
-    this.preloadSpotlightImages();
     this.api.getCars().subscribe({
       next: (cars) => {
         this.allCars.set(cars);
         this.totalModels.set(cars.length);
-        const featured = cars.filter((c) => c.isFeatured);
+        const featured = sortSpotlightCars(cars.filter((c) => c.isFeatured));
         this.featuredCars.set((featured.length ? featured : cars).slice(0, 6));
+        this.activeSpotlightIndex.set(0);
+        this.preloadSpotlightImages();
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
+  }
+
+  private getCategoryAccent(category?: string): { accent: string; accentRgb: string } {
+    const c = (category || '').toLowerCase();
+    if (c.includes('m performance')) return { accent: '#EB323C', accentRgb: '235, 50, 60' };
+    if (c.includes('electric')) return { accent: '#00BEFF', accentRgb: '0, 190, 255' };
+    if (c.includes('hybrid')) return { accent: '#3CA0FF', accentRgb: '60, 160, 255' };
+    if (c.includes('suv')) return { accent: '#4FA8FF', accentRgb: '79, 168, 255' };
+    return { accent: '#D6AA5A', accentRgb: '214, 170, 90' };
   }
 
   protected selectSpotlight(index: number): void {
@@ -176,15 +219,17 @@ export class Home implements OnInit {
   }
 
   protected prevSpotlight(): void {
+    const len = this.spotlightItems().length;
+    if (len <= 1) return;
     this.spotlightDirection.set('prev');
-    this.activeSpotlightIndex.update(
-      (i) => (i - 1 + this.spotlightSlots.length) % this.spotlightSlots.length
-    );
+    this.activeSpotlightIndex.update((i) => (i - 1 + len) % len);
   }
 
   protected nextSpotlight(): void {
+    const len = this.spotlightItems().length;
+    if (len <= 1) return;
     this.spotlightDirection.set('next');
-    this.activeSpotlightIndex.update((i) => (i + 1) % this.spotlightSlots.length);
+    this.activeSpotlightIndex.update((i) => (i + 1) % len);
   }
 
   protected compareSpotlight(car: Car): void {
@@ -196,15 +241,15 @@ export class Home implements OnInit {
 
   private preloadSpotlightImages(): void {
     if (typeof Image === 'undefined') return;
-    this.preloadedSpotlightImages = this.spotlightSlots.map((slot) => {
+    this.preloadedSpotlightImages = this.spotlightItems().map((item) => {
       const img = new Image();
-      img.src = slot.transparentImage;
+      img.src = item.primaryImage;
       return img;
     });
   }
 
   protected spotlightImageSrc(): string {
-    return this.activeSpotlightSlot().transparentImage;
+    return this.activeSpotlightItem()?.primaryImage || '/images/hero-bmw.jpg';
   }
 
   protected onSpotlightImgError(event: Event, car: Car): void {

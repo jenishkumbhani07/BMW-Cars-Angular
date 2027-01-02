@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, adminGuard } from './guards/auth.guard';
+import { authGuard, adminGuard, adminChildGuard } from './guards/auth.guard';
 import { Home } from './pages/home/home';
 import { Fleet } from './pages/fleet/fleet';
 import { Tracker } from './pages/tracker/tracker';
@@ -36,10 +36,12 @@ export const routes: Routes = [
   {
     path: 'admin',
     canActivate: [adminGuard],
+    canActivateChild: [adminChildGuard],
     title: 'Showroom Operations & Control — BMW Admin',
     children: [
       { path: '', loadComponent: loadAdmin, data: { section: 'dashboard' } },
       { path: 'cars', loadComponent: loadAdmin, data: { section: 'cars' } },
+      { path: 'spotlight', loadComponent: loadAdmin, data: { section: 'spotlight' } },
       { path: 'bookings', loadComponent: loadAdmin, data: { section: 'bookings' } },
       { path: 'services', loadComponent: loadAdmin, data: { section: 'services' } },
       { path: 'variants', loadComponent: loadAdmin, data: { section: 'variants' } },

@@ -262,6 +262,9 @@
                         <div class="adm-cell-car">
                           <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
                           <strong>{{ car.modelName }}</strong>
+                          @if (car.isFeatured) {
+                            <span class="adm-spot-tag">✦ Spotlight{{ car.spotlightOrder ? ' #' + car.spotlightOrder : '' }}</span>
+                          }
                         </div>
                       </td>
                       <td>{{ car.series }} &middot; {{ getCategoryDisplay(car.category) }}</td>
@@ -525,6 +528,119 @@
                 </tbody>
               </table>
             </div>
+          </section>
+        }
+
+        <!-- ============ FLAGSHIP SPOTLIGHT ============ -->
+        @if (section() === 'spotlight') {
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <div>
+                <h2>Active Flagship Spotlight ({{ spotlightCars().length }})</h2>
+                <span class="adm-muted text-sm">Appears on the Homepage Hero in exact order (no limit on count). Changes save live to MongoDB.</span>
+              </div>
+              <a routerLink="/" class="adm-link">Preview Homepage &rarr;</a>
+            </div>
+            @if (spotlightCars().length === 0) {
+              <div class="adm-form-stack adm-muted" style="text-align:center;padding:28px">
+                No cars are currently selected for the Spotlight. Add models below to feature them on the Homepage.
+              </div>
+            } @else {
+              <div class="table-wrap">
+                <table class="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Order</th>
+                      <th>Vehicle</th>
+                      <th>Series / Category</th>
+                      <th>Price</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (car of spotlightCars(); track car._id; let idx = $index) {
+                      <tr>
+                        <td>
+                          <div class="adm-spot-order">
+                            <span class="adm-spot-num tabular">#{{ idx + 1 }}</span>
+                            <input
+                              type="number"
+                              min="1"
+                              [max]="spotlightCars().length"
+                              class="adm-input adm-spot-inp tabular"
+                              [value]="idx + 1"
+                              (change)="setSpotlightPosition(car._id, $event)"
+                              aria-label="Spotlight position"
+                            />
+                          </div>
+                        </td>
+                        <td>
+                          <div class="adm-cell-car">
+                            <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+                            <strong>{{ car.modelName }}</strong>
+                          </div>
+                        </td>
+                        <td>{{ car.series }} &middot; {{ getCategoryDisplay(car.category) }}</td>
+                        <td class="adm-price">{{ formatINR(car.price) }}</td>
+                        <td>
+                          <div class="adm-acts">
+                            <button type="button" class="adm-btn-sm" [disabled]="savingSpotlight() || idx === 0" (click)="moveSpotlightCar(idx, -1)" title="Move Up">&uarr;</button>
+                            <button type="button" class="adm-btn-sm" [disabled]="savingSpotlight() || idx === spotlightCars().length - 1" (click)="moveSpotlightCar(idx, 1)" title="Move Down">&darr;</button>
+                            <button type="button" class="adm-btn-sm adm-del" [disabled]="savingSpotlight()" (click)="removeFromSpotlight(car)">Remove</button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          <section class="adm-panel">
+            <div class="adm-panel-head">
+              <h2>Add Cars to Spotlight ({{ availableForSpotlight().length }} Available)</h2>
+              <span class="adm-muted text-sm">Click + Add to append any model to the homepage Flagship Spotlight.</span>
+            </div>
+            @if (availableForSpotlight().length === 0) {
+              <div class="adm-form-stack adm-muted" style="text-align:center;padding:24px">
+                Every vehicle in the fleet is currently in the Spotlight.
+              </div>
+            } @else {
+              <div class="table-wrap">
+                <table class="adm-table">
+                  <thead>
+                    <tr>
+                      <th>Vehicle</th>
+                      <th>Series / Category</th>
+                      <th>Powertrain</th>
+                      <th>Price</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (car of availableForSpotlight(); track car._id) {
+                      <tr>
+                        <td>
+                          <div class="adm-cell-car">
+                            <img [src]="resolveCarImage(car.imageUrl)" [alt]="car.modelName" (error)="onCarImgError($event)" />
+                            <strong>{{ car.modelName }}</strong>
+                          </div>
+                        </td>
+                        <td>{{ car.series }} &middot; {{ getCategoryDisplay(car.category) }}</td>
+                        <td>{{ car.fuelType }} &middot; {{ car.power || '—' }}</td>
+                        <td class="adm-price">{{ formatINR(car.price) }}</td>
+                        <td>
+                          <button type="button" class="adm-btn-sm adm-ok" [disabled]="savingSpotlight()" (click)="addToSpotlight(car)">
+                            + Add to Spotlight
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
           </section>
         }
 
@@ -980,7 +1096,7 @@
               class="adm-input"
               name="mImg"
               [(ngModel)]="carForm.imageUrl"
-              placeholder="Paste URL/filename (e.g. bmw7sedan.jpg) or upload below"
+              placeholder="Paste web URL/filename (e.g. bmw7sedan.jpg) or click Choose File below"
             />
             <div class="adm-img-upload-row">
               <div class="adm-img-upload-ctrl">
@@ -1014,6 +1130,11 @@
                 />
               }
             </div>
+            @if (isLocalFilePath(carForm.imageUrl)) {
+              <div class="adm-file-err">
+                Local computer paths (like <code>C:\...</code>) cannot be loaded by the browser. Click <strong>Choose File</strong> above to upload this image.
+              </div>
+            }
             @if (imageUploadError()) {
               <div class="adm-file-err">{{ imageUploadError() }}</div>
             }
@@ -1060,8 +1181,12 @@
             </span>
           </div>
           <div class="form-group full"><label class="adm-lbl">Features (comma-separated)</label><input class="adm-input" name="mFeat" [(ngModel)]="carForm.featuresText" /></div>
-          <div class="form-group full">
-            <label class="adm-checks"><input type="checkbox" name="mIsFeat" [(ngModel)]="carForm.isFeatured" /> Featured on Home Page</label>
+          <div class="form-group">
+            <label class="adm-checks" style="margin-top:18px"><input type="checkbox" name="mIsFeat" [(ngModel)]="carForm.isFeatured" /> Featured in Homepage Spotlight</label>
+          </div>
+          <div class="form-group">
+            <label class="adm-lbl">Spotlight Order (optional, 1 = first)</label>
+            <input class="adm-input" type="number" min="0" name="mSpotOrd" [(ngModel)]="carForm.spotlightOrder" [disabled]="!carForm.isFeatured" placeholder="e.g. 1, 2, 3..." />
           </div>
         </div>
         <div class="modal-footer adm-modal-foot">

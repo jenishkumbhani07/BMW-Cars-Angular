@@ -72,7 +72,17 @@ export interface Car {
   stock: number;
   stockStatus?: string;
   isFeatured?: boolean;
+  spotlightOrder?: number;
   createdAt?: string;
+}
+
+export function sortSpotlightCars(cars: Car[]): Car[] {
+  return [...cars].sort((a, b) => {
+    const ao = a.spotlightOrder && a.spotlightOrder > 0 ? a.spotlightOrder : Number.MAX_SAFE_INTEGER;
+    const bo = b.spotlightOrder && b.spotlightOrder > 0 ? b.spotlightOrder : Number.MAX_SAFE_INTEGER;
+    if (ao !== bo) return ao - bo;
+    return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+  });
 }
 
 export type TestDriveStatus = 'Pending' | 'Scheduled' | 'Confirmed' | 'Completed' | 'Rejected' | 'Cancelled';
@@ -489,11 +499,25 @@ const LEGACY_IMAGE_ALIASES: Record<string, string> = {
   'x7.jpg': '/images/bmwx7sdrive40i.jpg',
 };
 
+function cleanRawPath(raw?: string): string {
+  return (raw || '')
+    .trim()
+    .replace(/^["']+|["']+$/g, '')
+    .trim()
+    .replace(/\\/g, '/');
+}
+
+export function isLocalFilePath(raw?: string): boolean {
+  const cleaned = cleanRawPath(raw);
+  if (!cleaned) return false;
+  return /^[a-zA-Z]:\//.test(cleaned) || /^file:\/\//i.test(cleaned);
+}
+
 export function resolveCarImage(imageUrl?: string): string {
-  if (!imageUrl || !imageUrl.trim()) {
+  const trimmed = cleanRawPath(imageUrl);
+  if (!trimmed || isLocalFilePath(trimmed)) {
     return '/images/hero-bmw.jpg';
   }
-  const trimmed = imageUrl.trim().replace(/\\/g, '/');
   if (trimmed.startsWith('/uploads/')) {
     return `http://localhost:5000${trimmed}`;
   }

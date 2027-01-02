@@ -36,7 +36,10 @@ router.get('/', async (req, res, next) => {
       name_asc: { name: 1 },
       newest: { createdAt: -1 },
     };
-    const sortQuery = sortMap[sort] || { featured: -1, price: 1 };
+    const sortQuery =
+      featured === 'true'
+        ? { spotlightOrder: 1, createdAt: 1 }
+        : sortMap[sort] || { featured: -1, spotlightOrder: 1, price: 1 };
 
     const cars = await Car.find(filter).sort(sortQuery);
     res.json(cars);
@@ -58,6 +61,36 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
+// PUT /api/cars/spotlight/order (Admin only)
+router.put('/spotlight/order', protect, requireAdmin, async (req, res, next) => {
+  try {
+    const orderedIds = Array.isArray(req.body?.orderedIds)
+      ? req.body.orderedIds.map((id) => String(id)).filter(Boolean)
+      : null;
+    if (!orderedIds) {
+      return res.status(400).json({ message: 'orderedIds array is required.' });
+    }
+    if (orderedIds.length) {
+      await Car.bulkWrite(
+        orderedIds.map((id, idx) => ({
+          updateOne: {
+            filter: { _id: id },
+            update: { $set: { featured: true, spotlightOrder: idx + 1 } },
+          },
+        }))
+      );
+    }
+    await Car.updateMany(
+      orderedIds.length ? { _id: { $nin: orderedIds } } : {},
+      { $set: { featured: false, spotlightOrder: 0 } }
+    );
+    const cars = await Car.find({}).sort({ spotlightOrder: 1, createdAt: 1 });
+    res.json({ message: 'Spotlight order updated.', cars });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // POST /api/cars (Admin only)
 router.post('/', protect, requireAdmin, async (req, res, next) => {
   try {
@@ -73,6 +106,7 @@ router.post('/', protect, requireAdmin, async (req, res, next) => {
       description,
       stock,
       featured,
+      spotlightOrder,
       acceleration,
       efficiency,
     } = req.body;
@@ -89,6 +123,7 @@ router.post('/', protect, requireAdmin, async (req, res, next) => {
       description,
       stock: stock !== undefined ? Number(stock) : 5,
       featured: Boolean(featured),
+      spotlightOrder: spotlightOrder !== undefined ? Math.max(0, Number(spotlightOrder) || 0) : 0,
       acceleration: acceleration || '',
       efficiency: efficiency || '',
     });
@@ -114,6 +149,7 @@ router.put('/:id', protect, requireAdmin, async (req, res, next) => {
       'description',
       'stock',
       'featured',
+      'spotlightOrder',
       'acceleration',
       'efficiency',
     ];
@@ -122,6 +158,8 @@ router.put('/:id', protect, requireAdmin, async (req, res, next) => {
       if (req.body[field] !== undefined) {
         if (field === 'price' || field === 'horsepower' || field === 'stock') {
           updates[field] = Number(req.body[field]);
+        } else if (field === 'spotlightOrder') {
+          updates[field] = Math.max(0, Number(req.body[field]) || 0);
         } else if (field === 'featured') {
           updates[field] = Boolean(req.body[field]);
         } else {

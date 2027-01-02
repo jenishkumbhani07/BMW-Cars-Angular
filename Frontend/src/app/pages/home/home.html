@@ -1,8 +1,8 @@
 <!-- FEATURED BMW FLAGSHIP SPOTLIGHT -->
 <section
   class="spotlight-hero"
-  [style.--sp-accent]="activeSpotlightSlot().accent"
-  [style.--sp-accent-rgb]="activeSpotlightSlot().accentRgb"
+  [style.--sp-accent]="activeSpotlightItem()?.accent || '#3CA0FF'"
+  [style.--sp-accent-rgb]="activeSpotlightItem()?.accentRgb || '60, 160, 255'"
 >
   <!-- Ambient M Stripes & Radial Glow Layers (real HTML/CSS) -->
   <div class="sp-bg-glow" aria-hidden="true"></div>
@@ -20,7 +20,7 @@
       </div>
 
       <div class="sp-pills" role="tablist" aria-label="Flagship models">
-        @for (slot of spotlightSlots; track slot.label; let idx = $index) {
+        @for (item of spotlightItems(); track item.car._id; let idx = $index) {
           <button
             type="button"
             role="tab"
@@ -29,13 +29,14 @@
             [attr.aria-selected]="activeSpotlightIndex() === idx"
             (click)="selectSpotlight(idx)"
           >
-            {{ slot.label }}
+            {{ item.label }}
           </button>
         }
       </div>
     </div>
 
-    @if (activeSpotlightCar(); as car) {
+    @if (activeSpotlightItem(); as sp) {
+      @let car = sp.car;
       <div class="sp-grid">
         @for (key of [activeSpotlightIndex()]; track key) {
           <div
@@ -55,7 +56,7 @@
 
             <div class="sp-title-desc">
               <h2 class="sp-title">{{ car.modelName }}</h2>
-              <p class="sp-desc">{{ activeSpotlightSlot().tagline }}</p>
+              <p class="sp-desc">{{ sp.tagline }}</p>
             </div>
 
             <div class="sp-price-box">
@@ -138,12 +139,14 @@
               </div>
             }
 
-            <button type="button" class="sp-arrow sp-prev" (click)="prevSpotlight()" aria-label="Previous flagship">
-              &#8249;
-            </button>
-            <button type="button" class="sp-arrow sp-next" (click)="nextSpotlight()" aria-label="Next flagship">
-              &#8250;
-            </button>
+            @if (spotlightItems().length > 1) {
+              <button type="button" class="sp-arrow sp-prev" (click)="prevSpotlight()" aria-label="Previous flagship">
+                &#8249;
+              </button>
+              <button type="button" class="sp-arrow sp-next" (click)="nextSpotlight()" aria-label="Next flagship">
+                &#8250;
+              </button>
+            }
           </div>
 
           <div class="sp-platform" aria-hidden="true">
@@ -154,7 +157,7 @@
 
           <div class="sp-engine-bar">
             <span>Engine:</span>
-            <strong>{{ car.engine || activeSpotlightSlot().fallbackEngine }}</strong>
+            <strong>{{ car.engine || sp.fallbackEngine }}</strong>
           </div>
         </div>
       </div>

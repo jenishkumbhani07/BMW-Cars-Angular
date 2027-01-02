@@ -21,7 +21,7 @@ export class ApiService {
   private readonly baseUrl = 'http://localhost:5000/api';
 
   // ---------------- CARS (/api/cars) ----------------
-  getCars(params?: { search?: string; category?: string; series?: string }): Observable<Car[]> {
+  getCars(params?: { search?: string; category?: string; series?: string; featured?: boolean }): Observable<Car[]> {
     let httpParams = new HttpParams();
     if (params?.search?.trim()) httpParams = httpParams.set('search', params.search.trim());
     if (params?.category && params.category !== 'All') {
@@ -30,7 +30,17 @@ export class ApiService {
     if (params?.series && params.series !== 'All') {
       httpParams = httpParams.set('series', params.series);
     }
+    if (params?.featured) {
+      httpParams = httpParams.set('featured', 'true');
+    }
     return this.http.get<Car[]>(`${this.baseUrl}/cars`, { params: httpParams });
+  }
+
+  updateSpotlightOrder(orderedIds: string[]): Observable<{ message: string; cars: Car[] }> {
+    return this.http.put<{ message: string; cars: Car[] }>(
+      `${this.baseUrl}/cars/spotlight/order`,
+      { orderedIds }
+    );
   }
 
   getCarById(id: string): Observable<Car> {

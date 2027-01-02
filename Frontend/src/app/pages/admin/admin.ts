@@ -30,15 +30,18 @@ import {
   getCarTokenAmount,
   getCategoryDisplay,
   getStatusClass,
+  isLocalFilePath,
   onCarImgError,
   parseBookingPrice,
   resolveCarImage,
   resolveCarModel3dUrl,
+  sortSpotlightCars,
 } from '../../models/bmw.models';
 
 export type AdminSection =
   | 'dashboard'
   | 'cars'
+  | 'spotlight'
   | 'bookings'
   | 'services'
   | 'variants'
@@ -88,6 +91,7 @@ interface CarFormModel {
   stock: number;
   stockStatus: string;
   isFeatured: boolean;
+  spotlightOrder: number;
   featuresText: string;
 }
 
@@ -161,6 +165,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
   protected readonly carModalOpen = signal(false);
   protected readonly editingCarId = signal<string | null>(null);
   protected readonly savingCar = signal(false);
+  protected readonly savingSpotlight = signal(false);
   protected readonly selectedModelFile = signal<File | null>(null);
   protected readonly modelFileError = signal('');
   protected readonly selectedImageName = signal('');
@@ -231,6 +236,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
   protected readonly navItems: NavItem[] = [
     { section: 'dashboard', label: 'Dashboard', route: '/admin', icon: '⊞' },
     { section: 'cars', label: 'Manage Cars', route: '/admin/cars', icon: '🚘' },
+    { section: 'spotlight', label: 'Spotlight Models', route: '/admin/spotlight', icon: '✦' },
     { section: 'bookings', label: 'Manage Bookings', route: '/admin/bookings', icon: '📋' },
     { section: 'services', label: 'Manage Services', route: '/admin/services', icon: '🔧' },
     { section: 'variants', label: 'Manage Variants', route: '/admin/variants', icon: '⚙' },
@@ -246,6 +252,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
 
   protected readonly shortcuts: ShortcutItem[] = [
     { title: 'Showroom Fleet', subtitle: 'Add, edit or price cars', section: 'cars', route: '/admin/cars', icon: '🚘' },
+    { title: 'Flagship Spotlight', subtitle: 'Order homepage hero cars', section: 'spotlight', route: '/admin/spotlight', icon: '✦' },
     { title: 'Booking Orders', subtitle: 'Lifecycle status control', section: 'bookings', route: '/admin/bookings', icon: '📋' },
     { title: 'Workshop Services', subtitle: 'Manage care tickets', section: 'services', route: '/admin/services', icon: '🔧' },
     { title: 'Powertrain Trims', subtitle: 'Engine & price variants', section: 'variants', route: '/admin/variants', icon: '⚙' },
@@ -307,6 +314,12 @@ export class AdminDashboard implements OnInit, OnDestroy {
   });
 
   protected readonly recentCars = computed(() => this.cars().slice(0, 5));
+  protected readonly spotlightCars = computed(() =>
+    sortSpotlightCars(this.cars().filter((c) => Boolean(c.isFeatured)))
+  );
+  protected readonly availableForSpotlight = computed(() =>
+    this.cars().filter((c) => !c.isFeatured)
+  );
   protected readonly recentUsers = computed(() => this.users().slice(0, 5));
   protected readonly recentEnquiries = computed(() => this.enquiries().slice(0, 4));
   protected readonly upcomingTestDrives = computed(() => this.testDrives().slice(0, 6));
@@ -369,6 +382,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
   protected readonly getCategoryDisplay = getCategoryDisplay;
   protected readonly getStatusClass = getStatusClass;
   protected readonly resolveCarImage = resolveCarImage;
+  protected readonly isLocalFilePath = isLocalFilePath;
   protected readonly onCarImgError = onCarImgError;
 
   ngOnInit(): void {
@@ -639,7 +653,8 @@ export class AdminDashboard implements OnInit, OnDestroy {
       description: '',
       stock: 5,
       stockStatus: 'Available',
-      isFeatured: true,
+      isFeatured: false,
+      spotlightOrder: 0,
       featuresText: '',
     };
   }
@@ -680,6 +695,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
       stock: car.stock,
       stockStatus: car.stockStatus || 'Available',
       isFeatured: Boolean(car.isFeatured),
+      spotlightOrder: Number(car.spotlightOrder) || 0,
       featuresText: (car.features || []).join(', '),
     };
     this.carModalOpen.set(true);
@@ -742,7 +758,10 @@ export class AdminDashboard implements OnInit, OnDestroy {
   }
 
   protected getCarFormPreviewSrc(): string {
-    return this.imagePreviewUrl() || (this.carForm.imageUrl.trim() ? resolveCarImage(this.carForm.imageUrl) : '');
+    if (this.imagePreviewUrl()) return this.imagePreviewUrl();
+    const raw = this.carForm.imageUrl.trim();
+    if (!raw || isLocalFilePath(raw)) return '';
+    return resolveCarImage(raw);
   }
 
   protected onModelFileSelected(event: Event): void {
@@ -798,6 +817,18 @@ export class AdminDashboard implements OnInit, OnDestroy {
       this.showFeedback('error', 'Stock count cannot be negative.');
       return;
     }
+    if (this.uploadingCarImage()) {
+      this.showFeedback('error', 'Please wait for the car image upload to finish before saving.');
+      return;
+    }
+    const cleanedImageUrl = this.carForm.imageUrl.trim().replace(/^["']+|["']+$/g, '').trim();
+    if (isLocalFilePath(cleanedImageUrl)) {
+      this.imageUploadError.set(
+        'Local computer paths cannot be saved as image URLs. Please click "Choose File" to upload the image.'
+      );
+      this.showFeedback('error', 'Please upload the image using "Choose File" instead of pasting a local file path.');
+      return;
+    }
     const payload: Partial<Car> = {
       modelName: this.carForm.modelName.trim(),
       series: this.carForm.series.trim(),
@@ -813,13 +844,14 @@ export class AdminDashboard implements OnInit, OnDestroy {
       topSpeed: this.carForm.topSpeed.trim(),
       seats: Number(this.carForm.seats),
       warranty: this.carForm.warranty.trim(),
-      imageUrl: this.carForm.imageUrl.trim(),
+      imageUrl: cleanedImageUrl,
       model3dUrl: this.carForm.model3dUrl.trim(),
       tagline: this.carForm.tagline.trim(),
       description: this.carForm.description.trim(),
       stock: Number(this.carForm.stock),
       stockStatus: this.carForm.stockStatus,
       isFeatured: this.carForm.isFeatured,
+      spotlightOrder: this.carForm.isFeatured ? Math.max(0, Number(this.carForm.spotlightOrder) || 0) : 0,
       features: this.carForm.featuresText.split(',').map((s) => s.trim()).filter(Boolean),
     };
     const modelFile = this.selectedModelFile();
@@ -847,6 +879,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
       fd.append('stock', String(payload.stock ?? 5));
       fd.append('stockStatus', payload.stockStatus || 'Available');
       fd.append('isFeatured', String(Boolean(payload.isFeatured)));
+      fd.append('spotlightOrder', String(payload.spotlightOrder ?? 0));
       fd.append('features', JSON.stringify(payload.features || []));
       fd.append('model3d', modelFile, modelFile.name);
       requestBody = fd;
@@ -1003,6 +1036,56 @@ export class AdminDashboard implements OnInit, OnDestroy {
     });
   }
 
+  // Flagship Spotlight Management (unlimited models, persisted order)
+  private persistSpotlightOrder(orderedIds: string[], successMsg: string): void {
+    this.savingSpotlight.set(true);
+    this.api.updateSpotlightOrder(orderedIds).subscribe({
+      next: (res) => {
+        this.cars.set(res.cars);
+        this.savingSpotlight.set(false);
+        this.showFeedback('success', successMsg);
+      },
+      error: (err) => {
+        this.savingSpotlight.set(false);
+        this.showFeedback('error', err?.error?.message || 'Failed to update Spotlight order.');
+      },
+    });
+  }
+
+  protected addToSpotlight(car: Car): void {
+    const ids = [...this.spotlightCars().map((c) => c._id), car._id];
+    this.persistSpotlightOrder(ids, `${car.modelName} added to Spotlight (#${ids.length}).`);
+  }
+
+  protected removeFromSpotlight(car: Car): void {
+    const ids = this.spotlightCars().filter((c) => c._id !== car._id).map((c) => c._id);
+    this.persistSpotlightOrder(ids, `${car.modelName} removed from Spotlight.`);
+  }
+
+  protected moveSpotlightCar(index: number, delta: -1 | 1): void {
+    const ids = this.spotlightCars().map((c) => c._id);
+    const target = index + delta;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    this.persistSpotlightOrder(ids, `Spotlight order updated (moved to #${target + 1}).`);
+  }
+
+  protected setSpotlightPosition(carId: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const rawPos = Number(input.value);
+    const ids = this.spotlightCars().map((c) => c._id);
+    const currentIdx = ids.indexOf(carId);
+    if (currentIdx === -1 || !Number.isFinite(rawPos)) return;
+    const clampedTarget = Math.min(Math.max(Math.round(rawPos) - 1, 0), ids.length - 1);
+    if (clampedTarget === currentIdx) {
+      input.value = String(currentIdx + 1);
+      return;
+    }
+    const [moved] = ids.splice(currentIdx, 1);
+    ids.splice(clampedTarget, 0, moved);
+    this.persistSpotlightOrder(ids, `Spotlight order updated (position #${clampedTarget + 1}).`);
+  }
+
   // Categories
   protected addCategory(): void {
     if (!this.newCategory.name.trim()) {
@@ -1059,8 +1142,15 @@ export class AdminDashboard implements OnInit, OnDestroy {
 
   // Car Images
   protected saveCarImage(car: Car): void {
-    const url = (this.imageDrafts[car._id] || '').trim();
+    const url = (this.imageDrafts[car._id] || '').trim().replace(/^["']+|["']+$/g, '').trim();
     if (!url) return;
+    if (isLocalFilePath(url)) {
+      this.showFeedback(
+        'error',
+        'Local computer paths cannot be saved. Use Edit Car → Choose File to upload the image.'
+      );
+      return;
+    }
     this.api.updateCar(car._id, { imageUrl: url }).subscribe({
       next: (u) => {
         this.cars.update((l) => l.map((i) => (i._id === car._id ? { ...i, imageUrl: u.imageUrl } : i)));

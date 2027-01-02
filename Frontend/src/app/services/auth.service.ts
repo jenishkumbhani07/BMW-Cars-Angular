@@ -14,7 +14,7 @@ function normalizeUser(raw: Partial<User> & { id?: string; _id?: string }): User
     _id: resolvedId,
     name: raw.name || '',
     email: raw.email || '',
-    role: raw.role === 'admin' ? 'admin' : 'customer',
+    role: String(raw.role || '').toLowerCase() === 'admin' ? 'admin' : 'customer',
     phone: raw.phone || '',
     status: raw.status || 'Active',
   };
@@ -30,7 +30,7 @@ export class AuthService {
   readonly token = this._token.asReadonly();
   readonly currentUser = this._user.asReadonly();
   readonly isLoggedIn = computed(() => Boolean(this._token() && this._user()));
-  readonly isAdmin = computed(() => this._user()?.role === 'admin');
+  readonly isAdmin = computed(() => this.isLoggedIn() && this._user()?.role === 'admin');
 
   private readStoredToken(): string | null {
     try {

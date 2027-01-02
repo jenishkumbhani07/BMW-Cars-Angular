@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
 export const authGuard: CanActivateFn = (_route, state) => {
@@ -12,7 +12,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
-export const adminGuard: CanActivateFn = (_route, state) => {
+const checkAdminAccess = (url: string) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
@@ -20,6 +20,10 @@ export const adminGuard: CanActivateFn = (_route, state) => {
     return true;
   }
   return router.createUrlTree(['/login'], {
-    queryParams: { returnUrl: state.url, reason: 'admin_required' },
+    queryParams: { returnUrl: url, reason: 'admin_required' },
   });
 };
+
+export const adminGuard: CanActivateFn = (_route, state) => checkAdminAccess(state.url);
+
+export const adminChildGuard: CanActivateChildFn = (_route, state) => checkAdminAccess(state.url);

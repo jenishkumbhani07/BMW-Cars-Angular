@@ -61,6 +61,11 @@ const carSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    spotlightOrder: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     acceleration: {
       type: String,
       trim: true,

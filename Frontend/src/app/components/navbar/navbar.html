@@ -112,15 +112,15 @@
               @if (!auth.isLoggedIn()) {
                 <a routerLink="/register" role="menuitem" (click)="closeAll()">Create Account</a>
               }
-              @if (auth.isAdmin()) {
-                <a routerLink="/admin" role="menuitem" class="dd-admin-link" (click)="closeAll()">Admin Panel</a>
+              @if (auth.isLoggedIn() && auth.isAdmin()) {
+                <a routerLink="/admin" role="menuitem" class="dd-admin-link" (click)="closeAll()">Admin Dashboard</a>
               }
             </div>
           }
         </div>
       </nav>
 
-      <div class="nav-right" [class.is-logged-in]="auth.isLoggedIn()">
+      <div class="nav-right" [class.is-logged-in]="auth.isLoggedIn()" [class.is-admin]="auth.isAdmin()">
         <form class="nav-search" (ngSubmit)="runSearch()">
           <input
             type="text"
@@ -144,7 +144,21 @@
           </a>
 
           @if (auth.isAdmin()) {
-            <a routerLink="/admin" class="btn-admin-pill" (click)="closeAll()">Admin</a>
+            <a
+              routerLink="/admin"
+              class="btn-admin-pill"
+              (click)="closeAll()"
+              title="Open Admin Dashboard"
+              aria-label="Open Admin Dashboard"
+            >
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                <rect x="9.5" y="1.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                <rect x="1.5" y="9.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+                <rect x="9.5" y="9.5" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <span>Admin Panel</span>
+            </a>
           }
 
           <button type="button" class="btn-auth-pill" (click)="logout()">Logout</button>
